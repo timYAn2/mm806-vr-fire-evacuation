@@ -1,0 +1,51 @@
+# ---- Unity generated (rebuilt automatically, never commit) ----
+**/[Ll]ibrary/
+**/[Tt]emp/
+**/[Oo]bj/
+**/[Ll]ogs/
+**/[Uu]ser[Ss]ettings/
+**/[Bb]uild/
+**/[Bb]uilds/
+**/[Mm]emoryCaptures/
+**/ProfilerCaptures/
+**/.utmp/
+
+# IDE / solution files (Unity regenerates these)
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# Build outputs and packages
+*.apk
+*.aab
+*.ipa
+*.app
+*.unitypackage
+*.zip
+
+# Crash reports / OS junk
+sysinfo.txt
+crashlytics-build.properties
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Research data with participant information stays out of git
+data/raw_participants/
