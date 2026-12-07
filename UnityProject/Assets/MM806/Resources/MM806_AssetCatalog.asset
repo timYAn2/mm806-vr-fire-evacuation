@@ -1,0 +1,125 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 93824cc96b0e049b0a149c72391bf4cb, type: 3}
+  m_Name: MM806_AssetCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::MM806.Runtime.AssetCatalog
+  floorWood: {fileID: 2100000, guid: 9583f75ba3e9a4ae69b8c73683858490, type: 2}
+  floorTile: {fileID: 2100000, guid: 3595ce0a79e6940228b49e4acaa6de9f, type: 2}
+  wallInterior: {fileID: 2100000, guid: 54c765f43261b4077afa948df14b8d65, type: 2}
+  wallExterior: {fileID: 2100000, guid: b0be7b835e05646878468fff52163491, type: 2}
+  grass: {fileID: 2100000, guid: 530bba635d35e44ada5278dea69b0bc0, type: 2}
+  asphalt: {fileID: 2100000, guid: a9ee2b0ff766043cb8ea746622657a9c, type: 2}
+  paving: {fileID: 2100000, guid: 453a88bfa9b064fc28bf87ccf52f2776, type: 2}
+  fabric: {fileID: 2100000, guid: 2fa33b9a320344a50807f012f6ab4a69, type: 2}
+  models:
+  - key: ArmChair_01
+    prefab: {fileID: 919132149155446097, guid: a53a9ed7da03b4ec6a69aec9a0814351, type: 3}
+    material: {fileID: 2100000, guid: 2a0594ed206f74a4190057c3fc2c6bff, type: 2}
+    materials:
+    - {fileID: 2100000, guid: 2a0594ed206f74a4190057c3fc2c6bff, type: 2}
+  - key: ClassicNightstand_01
+    prefab: {fileID: 919132149155446097, guid: 805aa7a39f7f640adb9636d1e8009abb, type: 3}
+    material: {fileID: 2100000, guid: 7257f9b891026440ebf3e03a73e15acd, type: 2}
+    materials:
+    - {fileID: 2100000, guid: 7257f9b891026440ebf3e03a73e15acd, type: 2}
+  - key: coffee_table_round_01
+    prefab: {fileID: 919132149155446097, guid: 1a08090e3f6684405805f862a01a3fd9, type: 3}
+    material: {fileID: 2100000, guid: 503e0187e87694e709a735f3e80bf4fd, type: 2}
+    materials:
+    - {fileID: 2100000, guid: 503e0187e87694e709a735f3e80bf4fd, type: 2}
+  - key: dining_chair_02
+    prefab: {fileID: 919132149155446097, guid: 7a4ad90e0917e41029ff620d1818af71, type: 3}
+    material: {fileID: 2100000, guid: 3af2862233d35448c9edcab154bc9a85, type: 2}
+    materials:
+    - {fileID: 2100000, guid: 3af2862233d35448c9edcab154bc9a85, type: 2}
+  - key: dining_table
+    prefab: {fileID: 919132149155446097, guid: 66dde3973fd484c7e8aab332b72147ac, type: 3}
+    material: {fileID: 2100000, guid: c81e2c1b31b75424cbfdebcc3f80b262, type: 2}
+    materials:
+    - {fileID: 2100000, guid: c81e2c1b31b75424cbfdebcc3f80b262, type: 2}
+  - key: drawer_cabinet
+    prefab: {fileID: 919132149155446097, guid: 52092f3b191ff41c1ac079615533d7e2, type: 3}
+    material: {fileID: 2100000, guid: 2a1ac84dbff2b429ca974c099097378c, type: 2}
+    materials:
+    - {fileID: 2100000, guid: 2a1ac84dbff2b429ca974c099097378c, type: 2}
+  - key: electric_stove
+    prefab: {fileID: 919132149155446097, guid: 6a648b659651a4a9cb7e83c3e5861ec4, type: 3}
+    material: {fileID: 2100000, guid: 1faead18f628b4d41aa925b532b42661, type: 2}
+    materials:
+    - {fileID: 2100000, guid: 1faead18f628b4d41aa925b532b42661, type: 2}
+  - key: fire_alarm
+    prefab: {fileID: 919132149155446097, guid: 487238bf2e774441c9ab52c79e468580, type: 3}
+    material: {fileID: 2100000, guid: 23dcd86e2595947d99710940a7ffb025, type: 2}
+    materials:
+    - {fileID: 2100000, guid: 23dcd86e2595947d99710940a7ffb025, type: 2}
+  - key: fire_hydrant
+    prefab: {fileID: 919132149155446097, guid: 6b1aa1d3b764a4589acdd07047d47aef, type: 3}
+    material: {fileID: 0}
+    materials:
+    - {fileID: 2100000, guid: c8e37762319b84f5b91a046a7f0b5d12, type: 2}
+    - {fileID: 2100000, guid: 1313412d0bfe84d55bcc9cde9d96fb06, type: 2}
+  - key: korean_fire_extinguisher_01
+    prefab: {fileID: 919132149155446097, guid: 5486d6df7c2c040b7a1650bdff894eb3, type: 3}
+    material: {fileID: 0}
+    materials:
+    - {fileID: 2100000, guid: a1e6644ec66434ce1ab11fa82170bc50, type: 2}
+    - {fileID: 2100000, guid: 7f587975116ac4a0cb335dbc64ee2799, type: 2}
+    - {fileID: 2100000, guid: 79df6366266454ab080b8ad512e4398a, type: 2}
+  - key: planter_box_02
+    prefab: {fileID: 919132149155446097, guid: e0c128748b2b4411eaecae74ef66c482, type: 3}
+    material: {fileID: 2100000, guid: ebe408bc75d2148f88681675990d933c, type: 2}
+    materials:
+    - {fileID: 2100000, guid: ebe408bc75d2148f88681675990d933c, type: 2}
+  - key: potted_plant_02
+    prefab: {fileID: 919132149155446097, guid: d8c6baa45764946f6ad8f1e1b0980343, type: 3}
+    material: {fileID: 0}
+    materials:
+    - {fileID: 2100000, guid: 271b5a40c53b842bda33598a1d77c566, type: 2}
+    - {fileID: 2100000, guid: 6f3a13627a0284b99a51fb274f1ff3b1, type: 2}
+  - key: small_wooden_table_01
+    prefab: {fileID: 919132149155446097, guid: 691af0be5984f4e1297b2599b3a63565, type: 3}
+    material: {fileID: 2100000, guid: 651a620de3ea64bc3a419f2de4b716e9, type: 2}
+    materials:
+    - {fileID: 2100000, guid: 651a620de3ea64bc3a419f2de4b716e9, type: 2}
+  - key: sofa_02
+    prefab: {fileID: 919132149155446097, guid: 498930bd51c7648cf9830221ef7749ea, type: 3}
+    material: {fileID: 2100000, guid: 7948c7d3145dd43ac964be96747a7926, type: 2}
+    materials:
+    - {fileID: 2100000, guid: 7948c7d3145dd43ac964be96747a7926, type: 2}
+  - key: street_lamp_02
+    prefab: {fileID: 919132149155446097, guid: 51e0538d929794dfc875a50fdbcad7a0, type: 3}
+    material: {fileID: 2100000, guid: af16ccceac4f0471eb808532a3c12785, type: 2}
+    materials:
+    - {fileID: 2100000, guid: af16ccceac4f0471eb808532a3c12785, type: 2}
+  - key: Television_01
+    prefab: {fileID: 919132149155446097, guid: 5b24c5ae9d5f542ab82927a42e688192, type: 3}
+    material: {fileID: 2100000, guid: 5a10c60ceba83496da16b6c3d7fc13a4, type: 2}
+    materials:
+    - {fileID: 2100000, guid: 5a10c60ceba83496da16b6c3d7fc13a4, type: 2}
+  - key: vintage_day_bed
+    prefab: {fileID: 919132149155446097, guid: 7f0915b86c994424f8c61b92778b37de, type: 3}
+    material: {fileID: 2100000, guid: cbea5e671583c4b2f818ff188ca0a55c, type: 2}
+    materials:
+    - {fileID: 2100000, guid: cbea5e671583c4b2f818ff188ca0a55c, type: 2}
+  - key: vintage_microwave
+    prefab: {fileID: 919132149155446097, guid: 804d8fd826b2946c0b86f516dac3b32e, type: 3}
+    material: {fileID: 2100000, guid: 4729eb9c0c5f344148accc830874621b, type: 2}
+    materials:
+    - {fileID: 2100000, guid: 4729eb9c0c5f344148accc830874621b, type: 2}
+  - key: wooden_bookshelf_worn
+    prefab: {fileID: 919132149155446097, guid: b7991e35a85d04fcfbbe99bae875d8db, type: 3}
+    material: {fileID: 2100000, guid: e1361421632c24cbd81e3baf5d022e37, type: 2}
+    materials:
+    - {fileID: 2100000, guid: e1361421632c24cbd81e3baf5d022e37, type: 2}
+  flameSprite: {fileID: 0}
+  flameSprite2: {fileID: 0}
+  smokeSprite: {fileID: 0}

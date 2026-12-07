@@ -1,0 +1,13 @@
+unity=6000.6.0f1 passed=12 failed=0 skipped=0
+Passed  MM806.Tests.EvacuationSessionTests.BlockedAttemptCountedOncePerStay  
+Passed  MM806.Tests.EvacuationSessionTests.ClosedDoorBlocksTeleportAndIsNotARouteError  
+Passed  MM806.Tests.EvacuationSessionTests.ConsecutiveSessionsAreIndependent  
+Passed  MM806.Tests.EvacuationSessionTests.CsvRowFormatMatchesContract  
+Passed  MM806.Tests.EvacuationSessionTests.FixtureMatchesExpectations("F01_back_route_map.json")  
+Passed  MM806.Tests.EvacuationSessionTests.FixtureMatchesExpectations("F02_front_then_back_nomap.json")  
+Passed  MM806.Tests.EvacuationSessionTests.FixtureMatchesExpectations("F03_timeout_nomap.json")  
+Passed  MM806.Tests.EvacuationSessionTests.FixtureMatchesExpectations("F04_quit_map_open.json")  
+Passed  MM806.Tests.EvacuationSessionTests.FixtureMatchesExpectations("F05_door_and_adjacency_rules.json")  
+Passed  MM806.Tests.EvacuationSessionTests.LayoutIsValid  
+Passed  MM806.Tests.EvacuationSessionTests.NoMapConditionDeniesMapOnly  
+Passed  MM806.Tests.EvacuationSessionTests.TimeoutEndsExactlyAtLimit  

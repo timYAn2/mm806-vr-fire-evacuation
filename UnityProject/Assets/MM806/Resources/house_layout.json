@@ -1,0 +1,79 @@
+{
+  "scenario_id": "house01_fire_living",
+  "description": "Single-storey house (12 m x 9 m). Fire in the living room blocks the front door. Alternate exit: kitchen back door, then around the west side to the front-lawn assembly point.",
+  "start_node": "N01",
+  "start_yaw_deg": 270.0,
+  "assembly_node": "N14",
+  "default_time_limit_s": 120.0,
+  "wall_height": 2.6,
+  "wall_thickness": 0.15,
+  "nodes": [
+    { "id": "N00", "label": "Bedroom corner", "x": 11.0, "z": 8.0, "route": "bedroom", "tutorial": true },
+    { "id": "N01", "label": "Bedroom (start)", "x": 9.5, "z": 6.5, "route": "bedroom", "tutorial": true },
+    { "id": "N02", "label": "Bedroom door", "x": 8.0, "z": 7.0, "route": "bedroom", "tutorial": false },
+    { "id": "N03", "label": "Hallway junction", "x": 6.0, "z": 7.0, "route": "hall", "tutorial": false },
+    { "id": "N04", "label": "Hallway south", "x": 6.0, "z": 3.2, "route": "front", "tutorial": false },
+    { "id": "N05", "label": "Living room", "x": 3.5, "z": 3.2, "route": "front", "tutorial": false },
+    { "id": "N07", "label": "Front step", "x": 2.1, "z": -1.5, "route": "outside", "tutorial": false },
+    { "id": "N08", "label": "Kitchen", "x": 2.3, "z": 7.6, "route": "back", "tutorial": false },
+    { "id": "N10", "label": "Back step", "x": 2.1, "z": 10.5, "route": "back", "tutorial": false },
+    { "id": "N11", "label": "Backyard", "x": -2.0, "z": 10.5, "route": "outside", "tutorial": false },
+    { "id": "N12", "label": "West side path", "x": -2.0, "z": 6.0, "route": "outside", "tutorial": false },
+    { "id": "N13", "label": "West side, front corner", "x": -2.0, "z": 1.5, "route": "outside", "tutorial": false },
+    { "id": "N14", "label": "Assembly point", "x": -1.0, "z": -3.5, "route": "outside", "tutorial": false }
+  ],
+  "edges": [
+    { "a": "N00", "b": "N01", "door": "", "blocked": false },
+    { "a": "N01", "b": "N02", "door": "", "blocked": false },
+    { "a": "N02", "b": "N03", "door": "D_BED", "blocked": false },
+    { "a": "N03", "b": "N04", "door": "", "blocked": false },
+    { "a": "N04", "b": "N05", "door": "", "blocked": false },
+    { "a": "N05", "b": "N07", "door": "D_FRONT", "blocked": true },
+    { "a": "N07", "b": "N14", "door": "", "blocked": false },
+    { "a": "N03", "b": "N08", "door": "", "blocked": false },
+    { "a": "N08", "b": "N10", "door": "D_BACK", "blocked": false },
+    { "a": "N10", "b": "N11", "door": "", "blocked": false },
+    { "a": "N11", "b": "N12", "door": "", "blocked": false },
+    { "a": "N12", "b": "N13", "door": "", "blocked": false },
+    { "a": "N13", "b": "N14", "door": "", "blocked": false }
+  ],
+  "doors": [
+    { "id": "D_BED", "label": "Bedroom door", "hinge_x": 7.0, "hinge_z": 6.5, "axis": "z", "width": 1.0, "swing": 1.0, "open_initially": false, "tutorial": false, "nodes": ["N02", "N03"] },
+    { "id": "D_BACK", "label": "Back door", "hinge_x": 1.5, "hinge_z": 9.0, "axis": "x", "width": 1.2, "swing": -1.0, "open_initially": false, "tutorial": false, "nodes": ["N08", "N10"] },
+    { "id": "D_FRONT", "label": "Front door", "hinge_x": 1.5, "hinge_z": 0.0, "axis": "x", "width": 1.2, "swing": 1.0, "open_initially": false, "tutorial": false, "nodes": ["N07"] },
+    { "id": "D_CLOSET", "label": "Closet door (practice)", "hinge_x": 11.85, "hinge_z": 7.5, "axis": "z", "width": 1.0, "swing": -1.0, "open_initially": false, "tutorial": true, "nodes": ["N00"] }
+  ],
+  "zones": [
+    { "id": "front_route", "type": "wrong_branch", "nodes": ["N04", "N05"] }
+  ],
+  "decision_nodes": ["N03"],
+  "walls": [
+    { "x1": 0.0, "z1": 0.0, "x2": 1.5, "z2": 0.0 },
+    { "x1": 2.7, "z1": 0.0, "x2": 12.0, "z2": 0.0 },
+    { "x1": 0.0, "z1": 9.0, "x2": 1.5, "z2": 9.0 },
+    { "x1": 2.7, "z1": 9.0, "x2": 12.0, "z2": 9.0 },
+    { "x1": 0.0, "z1": 0.0, "x2": 0.0, "z2": 9.0 },
+    { "x1": 12.0, "z1": 0.0, "x2": 12.0, "z2": 9.0 },
+    { "x1": 5.0, "z1": 0.0, "x2": 5.0, "z2": 2.5 },
+    { "x1": 5.0, "z1": 4.5, "x2": 5.0, "z2": 6.6 },
+    { "x1": 5.0, "z1": 8.2, "x2": 5.0, "z2": 9.0 },
+    { "x1": 7.0, "z1": 0.0, "x2": 7.0, "z2": 6.5 },
+    { "x1": 7.0, "z1": 7.5, "x2": 7.0, "z2": 9.0 },
+    { "x1": 0.0, "z1": 5.0, "x2": 5.0, "z2": 5.0 },
+    { "x1": 7.0, "z1": 5.0, "x2": 12.0, "z2": 5.0 }
+  ],
+  "rooms": [
+    { "name": "Bedroom", "x1": 7.0, "z1": 5.0, "x2": 12.0, "z2": 9.0, "r": 0.62, "g": 0.66, "b": 0.78 },
+    { "name": "Bathroom", "x1": 7.0, "z1": 0.0, "x2": 12.0, "z2": 5.0, "r": 0.80, "g": 0.84, "b": 0.86 },
+    { "name": "Hallway", "x1": 5.0, "z1": 0.0, "x2": 7.0, "z2": 9.0, "r": 0.70, "g": 0.60, "b": 0.48 },
+    { "name": "Living room", "x1": 0.0, "z1": 0.0, "x2": 5.0, "z2": 5.0, "r": 0.66, "g": 0.52, "b": 0.40 },
+    { "name": "Kitchen", "x1": 0.0, "z1": 5.0, "x2": 5.0, "z2": 9.0, "r": 0.84, "g": 0.82, "b": 0.70 }
+  ],
+  "fires": [
+    { "x": 2.6, "z": 1.9, "radius": 0.8 }
+  ],
+  "smoke": [
+    { "x1": 0.0, "z1": 0.0, "x2": 5.0, "z2": 5.0, "density": 1.0 },
+    { "x1": 5.0, "z1": 0.0, "x2": 7.0, "z2": 4.5, "density": 0.45 }
+  ]
+}

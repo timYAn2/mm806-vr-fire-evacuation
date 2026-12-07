@@ -1,0 +1,68 @@
+# ---- Unity generated (rebuilt automatically, never commit) ----
+**/[Ll]ibrary/
+**/[Tt]emp/
+**/[Oo]bj/
+**/[Ll]ogs/
+**/[Uu]ser[Ss]ettings/
+**/[Bb]uild/
+**/[Bb]uilds/
+**/[Mm]emoryCaptures/
+**/ProfilerCaptures/
+**/.utmp/
+
+# IDE / solution files (Unity regenerates these)
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# Build outputs and packages
+*.apk
+*.aab
+*.ipa
+*.app
+*.unitypackage
+*.zip
+
+# Crash reports / OS junk
+sysinfo.txt
+crashlytics-build.properties
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Research data with participant information stays out of git
+data/raw_participants/
+
+# Scratch awaiting manual deletion (agent sessions cannot delete files)
+_to_delete/
+
+# Raw downloads of third-party assets (re-fetched by MM806 > 5. Download Open Assets)
+_downloads/
+
+# Demo recording intermediates (the encoded MP4 is the deliverable)
+docs/demo/frames/
+docs/demo/audio.wav
+
+# Third-party CC0 assets (~140 MB): re-created by MM806 > 5 and MM806 > 7 (see Assets/ThirdParty/LICENSES.md).
+# Switch to Git LFS instead if the team wants them versioned.
+UnityProject/Assets/ThirdParty/
+UnityProject/Assets/ThirdParty.meta
+docs/demo/frames.ffconcat
+docs/demo/_*.jpg
