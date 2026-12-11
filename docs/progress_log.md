@@ -63,3 +63,15 @@
   extinguisher, hydrant) got no textures; demo captions overlapped the end screen.
 - **Ran:** scripted regression 4/4 PASS after the asset change (`data/unity_playmode/walkthrough_report.txt`);
   recorded demo `docs/demo/MM806_demo.mp4` (2:50, 1280×854, 30 fps, with the in-engine alarm and fire audio).
+
+## 2026-12-11 — final push (prompt v3.1)
+
+- **Scenario:** layout `house02_two_junctions`: J1 in the hallway and J2 in the kitchen, with three alike doors (mudroom → back door, a hot door into the smoky living room, a laundry dead end). Default limit is 150 s. Fixtures F01–F07 match across C# and Python (0 differences).
+- **Hazards:** distance fog plus smoke cards replace the heavy particles (no prewarm). The hot doors (D_KL, D_FRONT) glow and hiss, and opening one releases smoke. The alarm now comes from 3 spatialised smoke detectors, and the strobe is local and gentle.
+- **Gaze touch:** gazing at a closed door feels it and shows hot or cool; this logs `DOOR_TOUCH` (runtime only, not a route error). Hot doors need a 3 s dwell to open.
+- **UI:** sharper text, a dwell ring, a re-laid-out HUD and map, and a single map button. The participant sees only a neutral START panel; the facilitator panel (F key, or a top-left triple tap) holds the condition, time, volume and Study/Demo controls.
+- **Stereo:** two circular, pre-distorted lenses that are black outside. Spacing comes from the screen dpi on phones and can be adjusted with keys on desktop.
+- **Smoothness:** off-screen shader warm-up at load; 60 fps target on mobile. The worst desktop alarm-onset frame was 6.8 ms (`analysis/output/perf_compare_desktop.csv`). The phone has not been measured.
+- **Traces:** each session writes `<session>_trace.csv` at 5 Hz; `analysis/route_overlay.py` draws the group route figure (simulated data for now).
+- **Checks:** EditMode 14/14, Python unittest 8/8, fixtures 7/7 in both C# and Python, walkthrough 4/4 PASS (`docs/screenshots/final/`). The iOS Xcode project was exported (`Builds/iOS`) and the macOS app built. An independent playability review is in `docs/review/playability_review.md`, with fixes for B1, B2 (partial), M1, M2 and M4.
+- **Team only:** install Xcode and sign in with the team Apple ID, turn on iPhone Developer Mode, check lens fusion and the 60 fps target on the device, reinstall before Dec 16, get ethics approval, run the pilot, and assign the five roles.

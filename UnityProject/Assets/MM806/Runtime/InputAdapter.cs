@@ -38,7 +38,7 @@ namespace MM806.Runtime
                 case Cmd.Confirm:
                     if (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space)) return true;
                     for (int i = 0; i < Input.touchCount; i++)
-                        if (Input.GetTouch(i).phase == TouchPhase.Began) return true;
+                        if (Input.GetTouch(i).phase == TouchPhase.Began && !InCorner(Input.GetTouch(i).position, 0.18f)) return true;
                     return false;
                 case Cmd.Map: return Input.GetKeyDown(KeyCode.M);
                 case Cmd.Quit: return Input.GetKeyDown(KeyCode.Escape);
@@ -65,7 +65,8 @@ namespace MM806.Runtime
                 case Cmd.Confirm:
                     if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) return true;
                     if (k != null && k.spaceKey.wasPressedThisFrame) return true;
-                    return Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame;
+                    return Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame
+                           && !InCorner(Touchscreen.current.primaryTouch.position.ReadValue(), 0.18f);
                 case Cmd.Map: return k != null && k.mKey.wasPressedThisFrame;
                 case Cmd.Quit: return k != null && k.escapeKey.wasPressedThisFrame;
                 case Cmd.Reset: return k != null && k.rKey.wasPressedThisFrame;

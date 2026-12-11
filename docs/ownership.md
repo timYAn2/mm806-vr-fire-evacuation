@@ -7,3 +7,24 @@
 | `UnityProject/Assets/MM806/Materials/*.mat` (generated) | Claude Code | 2026-11-22 | Recreated by the scene menu |
 | `UnityProject/Assets/MM806/Shaders/*.shader` | Claude Code | 2026-11-22 | Overlay shaders for UI, map and text |
 | `UnityProject/Assets/Scenes/SampleScene.unity` (template) | unowned | 2026-11-22 | Template default, not used by the build |
+| `UnityProject/Assets/MM806/Shaders/MM806_LensComposite.shader`, `Runtime/StereoCompositor.cs` | Claude Code | 2026-12-11 | Two-lens stereo compositor (final push) |
+
+## Final push lanes (2026-12-11, `docs/final_push_prompt.md` v3.1)
+
+All lanes ran inside the Claude Code worktree; one editor per file at any time.
+
+| Lane | Files | Owner |
+| --- | --- | --- |
+| Main (logic, hazards, layout, scene, builds) | `EvacuationGame.cs`, `Hazards.cs`, `HouseBuilder.cs`, `InputAdapter.cs`, `ScriptedWalkthrough.cs`, `house_layout.json`, `Editor/*` | Claude Code (main session) |
+| A — stereo lenses | `PlayerRig.cs`, `StereoCompositor.cs`, `MM806_LensComposite.shader` | Claude Code sub-agent A |
+| B — UI, parity, traces | `Hud.cs`, `MapPanel.cs`, `Gaze.cs`, `Interactables.cs`, `tools/*`, `analysis/*`, `tests/*`, fixtures, `docs/data_dictionary.md` | Claude Code sub-agent B |
+
+## Team roles requested by the instructor (2026-11-25), still to be assigned by the team
+
+| Role | Person |
+| --- | --- |
+| Unity build and phone deployment (iOS signing, reinstall before Dec 16) | _TBD_ |
+| Scenario and hazards (layout, fire, smoke, audio) | _TBD_ |
+| Study design, ethics approval, pilot | _TBD_ |
+| Data and analysis (logs, traces, route figures) | _TBD_ |
+| Report, slides and demo video | _TBD_ |

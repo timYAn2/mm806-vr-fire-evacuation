@@ -159,6 +159,8 @@ namespace MM806.Runtime
             {
                 var id = kv.Key;
                 kv.Value.onActivate = () => OnDoorGaze(id);
+                var ld = layout.Door(id);
+                if (ld != null && ld.hot) kv.Value.dwellSeconds = Mathf.Max(3f, dwellSeconds * 2f);
                 var highlight = kv.Value.onHighlight;
                 kv.Value.onHighlight = h => { if (highlight != null) highlight(h); if (h) OnDoorTouch(id); };
             }
@@ -626,7 +628,23 @@ namespace MM806.Runtime
                     }
                     kv.Value.transform.position = approach;
                 }
-                else kv.Value.transform.position = home;
+                else
+                {
+                    // A target behind a door is often not in line of sight through the narrow opening
+                    // (e.g. kitchen -> living room through D_KL). Draw its marker just past the doorway.
+                    var pos = home;
+                    var edge = active && neighbours.Contains(kv.Key) ? layout.EdgeBetween(session.CurrentNode, kv.Key) : null;
+                    var door = edge != null && edge.HasDoor ? layout.Door(edge.door) : null;
+                    if (door != null)
+                    {
+                        var c = door.axis == "x" ? new Vector3(door.hinge_x + door.width / 2, 0, door.hinge_z) : new Vector3(door.hinge_x, 0, door.hinge_z + door.width / 2);
+                        // on the line from the participant through the centre of the opening, 0.9 m beyond it
+                        var from = HouseBuilder.NodePos(layout.Node(session.CurrentNode));
+                        var through = c - from; through.y = 0f;
+                        if (Vector3.Distance(home, c) > 1.1f && through.sqrMagnitude > 0.01f) pos = c + through.normalized * 0.9f;
+                    }
+                    kv.Value.transform.position = pos;
+                }
             }
             foreach (var kv in house.doors)
             {

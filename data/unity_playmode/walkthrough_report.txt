@@ -1,10 +1,10 @@
 Round 1: map condition, back-door route
-  PASS: end=arrived route_errors=0 feedback=True log=AUTO-S20261211-230720-A889.csv
+  PASS: end=arrived route_errors=0 feedback=True log=AUTO-S20261211-231631-2B00.csv
 Round 2: no-map condition, fire side first, laundry dead end, then back door
-  particles at the fire: FlamesCore=49, FlamesOuter=38, Embers=18, SmokeColumn=19, SmokeCards=5, SmokeCards=2, DoorWisps_D_KL=9, DoorWisps_D_FRONT=9, fog=0.281
-  PASS: end=arrived route_errors=3 feedback=True log=AUTO-S20261211-230752-9737.csv
+  particles at the fire: FlamesCore=44, FlamesOuter=38, Embers=22, SmokeColumn=23, SmokeCards=6, SmokeCards=2, DoorWisps_D_KL=8, DoorWisps_D_FRONT=7, fog=0.271
+  PASS: end=arrived route_errors=3 feedback=True log=AUTO-S20261211-231702-8C92.csv
 Round 3: map condition, quit with EXIT during evacuation
-  PASS: end=quit route_errors=0 feedback=True log=AUTO-S20261211-230824-2EAF.csv
+  PASS: end=quit route_errors=0 feedback=True log=AUTO-S20261211-231733-3D08.csv
 Round 4: no-map condition, 30 s limit, timeout
-  PASS: end=timeout route_errors=1 feedback=True log=AUTO-S20261211-230838-C8C7.csv
+  PASS: end=timeout route_errors=1 feedback=True log=AUTO-S20261211-231747-A98B.csv
 logs copied to /Users/timyan/life journey/codex_projects/mm806/FinalProject-claude/data/unity_playmode

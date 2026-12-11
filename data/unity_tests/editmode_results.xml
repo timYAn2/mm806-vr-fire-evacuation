@@ -1,104 +1,104 @@
 <?xml version="1.0" encoding="utf-8"?>
-<test-run id="2" testcasecount="14" result="Passed" total="14" passed="14" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-11 22:55:11Z" end-time="2026-12-11 22:55:11Z" duration="0.1010784">
-  <test-suite type="TestSuite" id="1000" name="MM806 Fire Evacuation VR" fullname="MM806 Fire Evacuation VR" runstate="Runnable" testcasecount="14" result="Passed" start-time="2026-12-11 22:55:11Z" end-time="2026-12-11 22:55:11Z" duration="0.101078" total="14" passed="14" failed="0" inconclusive="0" skipped="0" asserts="0">
+<test-run id="2" testcasecount="14" result="Passed" total="14" passed="14" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-11 23:16:13Z" end-time="2026-12-11 23:16:13Z" duration="0.0485677">
+  <test-suite type="TestSuite" id="1000" name="MM806 Fire Evacuation VR" fullname="MM806 Fire Evacuation VR" runstate="Runnable" testcasecount="14" result="Passed" start-time="2026-12-11 23:16:13Z" end-time="2026-12-11 23:16:13Z" duration="0.048568" total="14" passed="14" failed="0" inconclusive="0" skipped="0" asserts="0">
     <properties>
       <property name="platform" value="EditMode" />
     </properties>
-    <test-suite type="Assembly" id="1017" name="MM806.Tests.EditMode.dll" fullname="/Users/timyan/life journey/codex_projects/mm806/FinalProject-claude/UnityProject/Library/ScriptAssemblies/MM806.Tests.EditMode.dll" runstate="Runnable" testcasecount="14" result="Passed" start-time="2026-12-11 22:55:11Z" end-time="2026-12-11 22:55:11Z" duration="0.084659" total="14" passed="14" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <test-suite type="Assembly" id="1017" name="MM806.Tests.EditMode.dll" fullname="/Users/timyan/life journey/codex_projects/mm806/FinalProject-claude/UnityProject/Library/ScriptAssemblies/MM806.Tests.EditMode.dll" runstate="Runnable" testcasecount="14" result="Passed" start-time="2026-12-11 23:16:13Z" end-time="2026-12-11 23:16:13Z" duration="0.041561" total="14" passed="14" failed="0" inconclusive="0" skipped="0" asserts="0">
       <properties>
-        <property name="_PID" value="60276" />
+        <property name="_PID" value="62561" />
         <property name="_APPDOMAIN" value="Unity Child Domain" />
         <property name="platform" value="EditMode" />
         <property name="EditorOnly" value="True" />
       </properties>
-      <test-suite type="TestSuite" id="1018" name="MM806" fullname="MM806" runstate="Runnable" testcasecount="14" result="Passed" start-time="2026-12-11 22:55:11Z" end-time="2026-12-11 22:55:11Z" duration="0.084116" total="14" passed="14" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <test-suite type="TestSuite" id="1018" name="MM806" fullname="MM806" runstate="Runnable" testcasecount="14" result="Passed" start-time="2026-12-11 23:16:13Z" end-time="2026-12-11 23:16:13Z" duration="0.041028" total="14" passed="14" failed="0" inconclusive="0" skipped="0" asserts="0">
         <properties />
-        <test-suite type="TestSuite" id="1019" name="Tests" fullname="MM806.Tests" runstate="Runnable" testcasecount="14" result="Passed" start-time="2026-12-11 22:55:11Z" end-time="2026-12-11 22:55:11Z" duration="0.083912" total="14" passed="14" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <test-suite type="TestSuite" id="1019" name="Tests" fullname="MM806.Tests" runstate="Runnable" testcasecount="14" result="Passed" start-time="2026-12-11 23:16:13Z" end-time="2026-12-11 23:16:13Z" duration="0.040796" total="14" passed="14" failed="0" inconclusive="0" skipped="0" asserts="0">
           <properties />
-          <test-suite type="TestFixture" id="1001" name="EvacuationSessionTests" fullname="MM806.Tests.EvacuationSessionTests" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" testcasecount="14" result="Passed" start-time="2026-12-11 22:55:11Z" end-time="2026-12-11 22:55:11Z" duration="0.083294" total="14" passed="14" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <test-suite type="TestFixture" id="1001" name="EvacuationSessionTests" fullname="MM806.Tests.EvacuationSessionTests" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" testcasecount="14" result="Passed" start-time="2026-12-11 23:16:13Z" end-time="2026-12-11 23:16:13Z" duration="0.040178" total="14" passed="14" failed="0" inconclusive="0" skipped="0" asserts="0">
             <properties />
-            <test-case id="1012" name="BlockedAttemptCountedOncePerStay" fullname="MM806.Tests.EvacuationSessionTests.BlockedAttemptCountedOncePerStay" methodname="BlockedAttemptCountedOncePerStay" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="1528240082" result="Passed" start-time="2026-12-11 22:55:11Z" end-time="2026-12-11 22:55:11Z" duration="0.013687" asserts="0">
+            <test-case id="1012" name="BlockedAttemptCountedOncePerStay" fullname="MM806.Tests.EvacuationSessionTests.BlockedAttemptCountedOncePerStay" methodname="BlockedAttemptCountedOncePerStay" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="299437215" result="Passed" start-time="2026-12-11 23:16:13Z" end-time="2026-12-11 23:16:13Z" duration="0.014989" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1011" name="ClosedDoorBlocksTeleportAndIsNotARouteError" fullname="MM806.Tests.EvacuationSessionTests.ClosedDoorBlocksTeleportAndIsNotARouteError" methodname="ClosedDoorBlocksTeleportAndIsNotARouteError" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="1129694665" result="Passed" start-time="2026-12-11 22:55:11Z" end-time="2026-12-11 22:55:11Z" duration="0.000673" asserts="0">
+            <test-case id="1011" name="ClosedDoorBlocksTeleportAndIsNotARouteError" fullname="MM806.Tests.EvacuationSessionTests.ClosedDoorBlocksTeleportAndIsNotARouteError" methodname="ClosedDoorBlocksTeleportAndIsNotARouteError" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="1394405667" result="Passed" start-time="2026-12-11 23:16:13Z" end-time="2026-12-11 23:16:13Z" duration="0.000725" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1015" name="ConsecutiveSessionsAreIndependent" fullname="MM806.Tests.EvacuationSessionTests.ConsecutiveSessionsAreIndependent" methodname="ConsecutiveSessionsAreIndependent" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="566997492" result="Passed" start-time="2026-12-11 22:55:11Z" end-time="2026-12-11 22:55:11Z" duration="0.012295" asserts="0">
+            <test-case id="1015" name="ConsecutiveSessionsAreIndependent" fullname="MM806.Tests.EvacuationSessionTests.ConsecutiveSessionsAreIndependent" methodname="ConsecutiveSessionsAreIndependent" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="1002557281" result="Passed" start-time="2026-12-11 23:16:13Z" end-time="2026-12-11 23:16:13Z" duration="0.001989" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1016" name="CsvRowFormatMatchesContract" fullname="MM806.Tests.EvacuationSessionTests.CsvRowFormatMatchesContract" methodname="CsvRowFormatMatchesContract" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="906517627" result="Passed" start-time="2026-12-11 22:55:11Z" end-time="2026-12-11 22:55:11Z" duration="0.000524" asserts="0">
+            <test-case id="1016" name="CsvRowFormatMatchesContract" fullname="MM806.Tests.EvacuationSessionTests.CsvRowFormatMatchesContract" methodname="CsvRowFormatMatchesContract" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="1391820059" result="Passed" start-time="2026-12-11 23:16:13Z" end-time="2026-12-11 23:16:13Z" duration="0.000490" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-suite type="ParameterizedMethod" id="1010" name="FixtureMatchesExpectations" fullname="MM806.Tests.EvacuationSessionTests.FixtureMatchesExpectations" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-11 22:55:11Z" end-time="2026-12-11 22:55:11Z" duration="0.018014" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <test-suite type="ParameterizedMethod" id="1010" name="FixtureMatchesExpectations" fullname="MM806.Tests.EvacuationSessionTests.FixtureMatchesExpectations" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-11 23:16:13Z" end-time="2026-12-11 23:16:13Z" duration="0.007398" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
               <properties />
-              <test-case id="1003" name="FixtureMatchesExpectations(&quot;F01_back_route_map.json&quot;)" fullname="MM806.Tests.EvacuationSessionTests.FixtureMatchesExpectations(&quot;F01_back_route_map.json&quot;)" methodname="FixtureMatchesExpectations" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="138000114" result="Passed" start-time="2026-12-11 22:55:11Z" end-time="2026-12-11 22:55:11Z" duration="0.011981" asserts="0">
+              <test-case id="1003" name="FixtureMatchesExpectations(&quot;F01_back_route_map.json&quot;)" fullname="MM806.Tests.EvacuationSessionTests.FixtureMatchesExpectations(&quot;F01_back_route_map.json&quot;)" methodname="FixtureMatchesExpectations" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="1782443871" result="Passed" start-time="2026-12-11 23:16:13Z" end-time="2026-12-11 23:16:13Z" duration="0.001876" asserts="0">
                 <properties>
                   <property name="retryIteration" value="0" />
                   <property name="repeatIteration" value="0" />
                 </properties>
               </test-case>
-              <test-case id="1004" name="FixtureMatchesExpectations(&quot;F02_front_then_back_nomap.json&quot;)" fullname="MM806.Tests.EvacuationSessionTests.FixtureMatchesExpectations(&quot;F02_front_then_back_nomap.json&quot;)" methodname="FixtureMatchesExpectations" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="869536627" result="Passed" start-time="2026-12-11 22:55:11Z" end-time="2026-12-11 22:55:11Z" duration="0.000637" asserts="0">
+              <test-case id="1004" name="FixtureMatchesExpectations(&quot;F02_front_then_back_nomap.json&quot;)" fullname="MM806.Tests.EvacuationSessionTests.FixtureMatchesExpectations(&quot;F02_front_then_back_nomap.json&quot;)" methodname="FixtureMatchesExpectations" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="2088599698" result="Passed" start-time="2026-12-11 23:16:13Z" end-time="2026-12-11 23:16:13Z" duration="0.000622" asserts="0">
                 <properties>
                   <property name="retryIteration" value="0" />
                   <property name="repeatIteration" value="0" />
                 </properties>
               </test-case>
-              <test-case id="1005" name="FixtureMatchesExpectations(&quot;F03_timeout_nomap.json&quot;)" fullname="MM806.Tests.EvacuationSessionTests.FixtureMatchesExpectations(&quot;F03_timeout_nomap.json&quot;)" methodname="FixtureMatchesExpectations" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="2054954913" result="Passed" start-time="2026-12-11 22:55:11Z" end-time="2026-12-11 22:55:11Z" duration="0.000543" asserts="0">
+              <test-case id="1005" name="FixtureMatchesExpectations(&quot;F03_timeout_nomap.json&quot;)" fullname="MM806.Tests.EvacuationSessionTests.FixtureMatchesExpectations(&quot;F03_timeout_nomap.json&quot;)" methodname="FixtureMatchesExpectations" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="1730305511" result="Passed" start-time="2026-12-11 23:16:13Z" end-time="2026-12-11 23:16:13Z" duration="0.000574" asserts="0">
                 <properties>
                   <property name="retryIteration" value="0" />
                   <property name="repeatIteration" value="0" />
                 </properties>
               </test-case>
-              <test-case id="1006" name="FixtureMatchesExpectations(&quot;F04_quit_map_open.json&quot;)" fullname="MM806.Tests.EvacuationSessionTests.FixtureMatchesExpectations(&quot;F04_quit_map_open.json&quot;)" methodname="FixtureMatchesExpectations" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="596128394" result="Passed" start-time="2026-12-11 22:55:11Z" end-time="2026-12-11 22:55:11Z" duration="0.000617" asserts="0">
+              <test-case id="1006" name="FixtureMatchesExpectations(&quot;F04_quit_map_open.json&quot;)" fullname="MM806.Tests.EvacuationSessionTests.FixtureMatchesExpectations(&quot;F04_quit_map_open.json&quot;)" methodname="FixtureMatchesExpectations" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="1759130569" result="Passed" start-time="2026-12-11 23:16:13Z" end-time="2026-12-11 23:16:13Z" duration="0.000483" asserts="0">
                 <properties>
                   <property name="retryIteration" value="0" />
                   <property name="repeatIteration" value="0" />
                 </properties>
               </test-case>
-              <test-case id="1007" name="FixtureMatchesExpectations(&quot;F05_door_and_adjacency_rules.json&quot;)" fullname="MM806.Tests.EvacuationSessionTests.FixtureMatchesExpectations(&quot;F05_door_and_adjacency_rules.json&quot;)" methodname="FixtureMatchesExpectations" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="17198374" result="Passed" start-time="2026-12-11 22:55:11Z" end-time="2026-12-11 22:55:11Z" duration="0.000517" asserts="0">
+              <test-case id="1007" name="FixtureMatchesExpectations(&quot;F05_door_and_adjacency_rules.json&quot;)" fullname="MM806.Tests.EvacuationSessionTests.FixtureMatchesExpectations(&quot;F05_door_and_adjacency_rules.json&quot;)" methodname="FixtureMatchesExpectations" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="1627580678" result="Passed" start-time="2026-12-11 23:16:13Z" end-time="2026-12-11 23:16:13Z" duration="0.000456" asserts="0">
                 <properties>
                   <property name="retryIteration" value="0" />
                   <property name="repeatIteration" value="0" />
                 </properties>
               </test-case>
-              <test-case id="1008" name="FixtureMatchesExpectations(&quot;F06_kitchen_hot_door_nomap.json&quot;)" fullname="MM806.Tests.EvacuationSessionTests.FixtureMatchesExpectations(&quot;F06_kitchen_hot_door_nomap.json&quot;)" methodname="FixtureMatchesExpectations" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="1166296409" result="Passed" start-time="2026-12-11 22:55:11Z" end-time="2026-12-11 22:55:11Z" duration="0.000429" asserts="0">
+              <test-case id="1008" name="FixtureMatchesExpectations(&quot;F06_kitchen_hot_door_nomap.json&quot;)" fullname="MM806.Tests.EvacuationSessionTests.FixtureMatchesExpectations(&quot;F06_kitchen_hot_door_nomap.json&quot;)" methodname="FixtureMatchesExpectations" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="1892322333" result="Passed" start-time="2026-12-11 23:16:13Z" end-time="2026-12-11 23:16:13Z" duration="0.000442" asserts="0">
                 <properties>
                   <property name="retryIteration" value="0" />
                   <property name="repeatIteration" value="0" />
                 </properties>
               </test-case>
-              <test-case id="1009" name="FixtureMatchesExpectations(&quot;F07_laundry_then_mudroom_map.json&quot;)" fullname="MM806.Tests.EvacuationSessionTests.FixtureMatchesExpectations(&quot;F07_laundry_then_mudroom_map.json&quot;)" methodname="FixtureMatchesExpectations" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="1586360240" result="Passed" start-time="2026-12-11 22:55:11Z" end-time="2026-12-11 22:55:11Z" duration="0.000646" asserts="0">
+              <test-case id="1009" name="FixtureMatchesExpectations(&quot;F07_laundry_then_mudroom_map.json&quot;)" fullname="MM806.Tests.EvacuationSessionTests.FixtureMatchesExpectations(&quot;F07_laundry_then_mudroom_map.json&quot;)" methodname="FixtureMatchesExpectations" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="1163438858" result="Passed" start-time="2026-12-11 23:16:13Z" end-time="2026-12-11 23:16:13Z" duration="0.000426" asserts="0">
                 <properties>
                   <property name="retryIteration" value="0" />
                   <property name="repeatIteration" value="0" />
                 </properties>
               </test-case>
             </test-suite>
-            <test-case id="1002" name="LayoutIsValid" fullname="MM806.Tests.EvacuationSessionTests.LayoutIsValid" methodname="LayoutIsValid" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="1687718099" result="Passed" start-time="2026-12-11 22:55:11Z" end-time="2026-12-11 22:55:11Z" duration="0.002385" asserts="0">
+            <test-case id="1002" name="LayoutIsValid" fullname="MM806.Tests.EvacuationSessionTests.LayoutIsValid" methodname="LayoutIsValid" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="1223851733" result="Passed" start-time="2026-12-11 23:16:13Z" end-time="2026-12-11 23:16:13Z" duration="0.002100" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1014" name="NoMapConditionDeniesMapOnly" fullname="MM806.Tests.EvacuationSessionTests.NoMapConditionDeniesMapOnly" methodname="NoMapConditionDeniesMapOnly" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="1891074693" result="Passed" start-time="2026-12-11 22:55:11Z" end-time="2026-12-11 22:55:11Z" duration="0.000708" asserts="0">
+            <test-case id="1014" name="NoMapConditionDeniesMapOnly" fullname="MM806.Tests.EvacuationSessionTests.NoMapConditionDeniesMapOnly" methodname="NoMapConditionDeniesMapOnly" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="636107657" result="Passed" start-time="2026-12-11 23:16:13Z" end-time="2026-12-11 23:16:13Z" duration="0.000756" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1013" name="TimeoutEndsExactlyAtLimit" fullname="MM806.Tests.EvacuationSessionTests.TimeoutEndsExactlyAtLimit" methodname="TimeoutEndsExactlyAtLimit" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="1313734102" result="Passed" start-time="2026-12-11 22:55:11Z" end-time="2026-12-11 22:55:11Z" duration="0.000813" asserts="0">
+            <test-case id="1013" name="TimeoutEndsExactlyAtLimit" fullname="MM806.Tests.EvacuationSessionTests.TimeoutEndsExactlyAtLimit" methodname="TimeoutEndsExactlyAtLimit" classname="MM806.Tests.EvacuationSessionTests" runstate="Runnable" seed="287158900" result="Passed" start-time="2026-12-11 23:16:13Z" end-time="2026-12-11 23:16:13Z" duration="0.000867" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />

@@ -290,9 +290,20 @@ namespace MM806.Runtime
             Changed();
         }
 
+        /// <summary>Lens centre distance as a fraction of screen width for ~63 mm viewer lenses,
+        /// from Screen.dpi; falls back to DefaultSeparation when the dpi is unknown (desktop).</summary>
+        public static float PhysicalSeparation()
+        {
+            float dpi = Screen.dpi;
+            int w = Mathf.Max(Screen.width, Screen.height);
+            if (dpi < 50f || w <= 0 || !Application.isMobilePlatform) return DefaultSeparation;
+            float widthMm = w / dpi * 25.4f;
+            return Mathf.Clamp(63f / widthMm, 0.38f, 0.5f);
+        }
+
         public void ResetLens()
         {
-            SetLens(DefaultSeparation, DefaultRadius, DefaultK1, DefaultK2, DefaultVerticalOffset);
+            SetLens(PhysicalSeparation(), DefaultRadius, DefaultK1, DefaultK2, DefaultVerticalOffset);
         }
 
         void Clamp()
@@ -313,7 +324,7 @@ namespace MM806.Runtime
 
         void Load()
         {
-            lensSeparation = PlayerPrefs.GetFloat(Prefix + "separation", DefaultSeparation);
+            lensSeparation = PlayerPrefs.GetFloat(Prefix + "separation", PhysicalSeparation());
             lensRadius = PlayerPrefs.GetFloat(Prefix + "radius", DefaultRadius);
             k1 = PlayerPrefs.GetFloat(Prefix + "k1", DefaultK1);
             k2 = PlayerPrefs.GetFloat(Prefix + "k2", DefaultK2);
