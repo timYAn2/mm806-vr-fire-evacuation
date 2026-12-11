@@ -1,0 +1,9 @@
+run,file,frames,alarm_onset_max_ms,median_ms,p95_ms,frames_over_50ms
+before,AUTO-S20261123-042533-35A5_frames.csv,10844,3.5,1.14,1.65,7
+before,AUTO-S20261123-042600-9D43_frames.csv,13659,2.7,1.11,1.58,4
+before,AUTO-S20261123-042626-A6D1_frames.csv,2110,2.7,1.39,1.73,0
+before,AUTO-S20261123-042640-5793_frames.csv,25336,2.6,1.14,1.56,0
+after,AUTO-S20261211-230720-A889_frames.csv,11522,3.6,1.37,5.27,9
+after,AUTO-S20261211-230752-9737_frames.csv,15056,2.6,1.18,2.16,6
+after,AUTO-S20261211-230824-2EAF_frames.csv,1303,6.8,1.59,6.7,0
+after,AUTO-S20261211-230838-C8C7_frames.csv,19505,2.2,1.18,5.51,2

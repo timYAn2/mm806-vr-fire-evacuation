@@ -280,7 +280,7 @@ namespace MM806.Runtime
             waitPanel.gameObject.SetActive(!on);
             if (on) PlaceInFront(briefingPanel, 1.7f, -0.1f);
             else PlaceInFront(waitPanel, 1.7f, -0.05f);
-            startButton.gameObject.SetActive(pendingCondition != null);
+            startButton.SetVisible(pendingCondition != null);
             waitBody.text = pendingCondition == null
                 ? "Sit comfortably and look around.\nThe facilitator will start the session."
                 : "Put on the headset and sit comfortably.\nWhen you are ready, look at START.";
@@ -471,6 +471,7 @@ namespace MM806.Runtime
             hud.SetAlarm(false);
             hud.SetTimer("");
             hud.SetMessage("");
+            hud.Toast("", 0f);
             hazards.Quieten();
             map.Hide();
             belt.gameObject.SetActive(false);

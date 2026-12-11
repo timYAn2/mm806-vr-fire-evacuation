@@ -1,10 +1,10 @@
 Round 1: map condition, back-door route
-  PASS: end=arrived route_errors=0 feedback=True log=AUTO-S20261123-042533-35A5.csv
-Round 2: no-map condition, fire side first, then back door
-  particles at the fire: Flames=85, SmokeColumn=52, SmokeVolume=149, SmokeVolume=22
-  PASS: end=arrived route_errors=2 feedback=True log=AUTO-S20261123-042600-9D43.csv
+  PASS: end=arrived route_errors=0 feedback=True log=AUTO-S20261211-230720-A889.csv
+Round 2: no-map condition, fire side first, laundry dead end, then back door
+  particles at the fire: FlamesCore=49, FlamesOuter=38, Embers=18, SmokeColumn=19, SmokeCards=5, SmokeCards=2, DoorWisps_D_KL=9, DoorWisps_D_FRONT=9, fog=0.281
+  PASS: end=arrived route_errors=3 feedback=True log=AUTO-S20261211-230752-9737.csv
 Round 3: map condition, quit with EXIT during evacuation
-  PASS: end=quit route_errors=0 feedback=True log=AUTO-S20261123-042626-A6D1.csv
+  PASS: end=quit route_errors=0 feedback=True log=AUTO-S20261211-230824-2EAF.csv
 Round 4: no-map condition, 30 s limit, timeout
-  PASS: end=timeout route_errors=1 feedback=True log=AUTO-S20261123-042640-5793.csv
+  PASS: end=timeout route_errors=1 feedback=True log=AUTO-S20261211-230838-C8C7.csv
 logs copied to /Users/timyan/life journey/codex_projects/mm806/FinalProject-claude/data/unity_playmode

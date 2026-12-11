@@ -16,6 +16,20 @@ using UnityEngine;
 
 namespace MM806.EditorTools
 {
+    [InitializeOnLoad]
+    static class WalkthroughExit
+    {
+        static WalkthroughExit()
+        {
+            EditorApplication.playModeStateChanged += s =>
+            {
+                if (s != PlayModeStateChange.EnteredEditMode || !SessionState.GetBool("MM806_ExitNow", false)) return;
+                SessionState.SetBool("MM806_ExitNow", false);
+                EditorApplication.Exit(SessionState.GetBool("MM806_WalkthroughFailed", false) ? 1 : 0);
+            };
+        }
+    }
+
     public static class MM806Menu
     {
         const string Root = "Assets/MM806";

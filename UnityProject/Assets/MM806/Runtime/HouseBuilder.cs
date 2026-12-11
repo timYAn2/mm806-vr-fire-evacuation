@@ -211,7 +211,7 @@ namespace MM806.Runtime
             // laundry (x 2.55-5, z 7.4-9): dead end with no outside door
             Box(furniture, "Washer", new Vector3(4.6f, 0.45f, 8.55f), new Vector3(0.62f, 0.9f, 0.62f), new Color(0.95f, 0.95f, 0.96f), lib);
             Box(furniture, "Dryer", new Vector3(3.95f, 0.45f, 8.55f), new Vector3(0.62f, 0.9f, 0.62f), new Color(0.95f, 0.95f, 0.96f), lib);
-            Box(furniture, "LaundryShelf", new Vector3(2.85f, 1.2f, 8.2f), new Vector3(0.3f, 0.05f, 1.0f), new Color(0.6f, 0.45f, 0.3f), lib, false);
+            Box(furniture, "LaundryShelf", new Vector3(4.0f, 1.5f, 8.88f), new Vector3(1.4f, 0.05f, 0.3f), new Color(0.6f, 0.45f, 0.3f), lib, false);
             if (!Place(cat, furniture, "sofa_02", 2.6f, 1.9f, 0f, 0.72f))
                 Box(furniture, "Sofa", new Vector3(2.6f, 0.4f, 1.9f), new Vector3(2.0f, 0.8f, 0.9f), new Color(0.3f, 0.15f, 0.1f), lib);
             Place(cat, furniture, "coffee_table_round_01", 2.0f, 3.1f, 0f, 0.45f);

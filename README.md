@@ -78,19 +78,28 @@ python tools/compare_impl.py
 | action | desktop | phone headset |
 | --- | --- | --- |
 | look | hold right mouse button and move; Q/E or arrows turn 30° | turn head (gyroscope); C recentres |
-| select (move / door / button) | look at it and click or Space, or keep looking 1.5 s | keep looking 1.5 s, or press the viewer button (screen tap) |
-| map (map condition) | M, or look down at **MAP** | look down at **MAP** |
-| stop the session | Esc, or keep looking at **EXIT** for 3 s | keep looking at **EXIT**, or Android back |
-| choose condition (facilitator) | 1 = map, 2 = no map | gaze at Condition A / B on the briefing panel |
-| time limit / volume (briefing) | `[` `]` ±15 s, `-` `=` volume | briefing panel buttons |
+| select (move / door / button) | look at it and click or Space, or keep looking 1.5 s (a ring fills) | keep looking 1.5 s, or press the viewer button (screen tap) |
+| feel a door (hot / cool) | rest the gaze on a closed door | same |
+| map (map condition) | M, or look down at **MAP** (the same button closes it) | look down at **MAP** |
+| stop the session | Esc, or keep looking at **EXIT** for 3 s | keep looking at **EXIT** |
+| facilitator panel (condition, time, volume, Study/Demo mode) | F | triple-tap the top-left corner of the screen before the phone goes into the viewer |
+| choose condition (facilitator) | 1 = map, 2 = no map | A / B buttons on the facilitator panel |
+| start the round (participant) | Enter, or look at **START** | look at **START** |
+| time limit / volume (facilitator) | `[` `]` ±15 s, `-` `=` volume | facilitator panel buttons |
 | next round | R (or **Restart**) | gaze at **Restart** |
-| stereo on/off | V | starts in stereo on phones |
-| show/hide details on end screen | S | — |
+| stereo (two circular lenses) on/off | V | starts in stereo on phones |
+| lens spacing / distortion / reset (stereo only) | `,` `.` / `;` `'` / `0` | saved per device (PlayerPrefs) |
+| show/hide details on end screen | S | Demo mode shows them by default |
 
-One round: briefing → tutorial in the bedroom (look around, move, open the practice closet, practice map
-in the map condition only, return, READY) → alarm after 2 s → evacuation with fire, smoke, alarm and
-visual strobe → end screen (arrived / time is up / stopped) with route errors, path and frame-time
-summary → Restart resets doors, timer, particles, map and opens a new log file.
+One round: neutral welcome panel (the participant never sees the condition) → facilitator picks A or B →
+START → tutorial in the bedroom (look around, move, feel and open the practice closet, practice map in the
+map condition only, return, READY) → alarm after 2 s from the smoke detectors → evacuation with fire,
+distance fog and smoke cards, hot doors → end screen (arrived / time is up / stopped) with safety reminders
+(details in Demo mode) → Restart resets doors, timer, smoke, map and opens a new log file.
+
+The house has two junctions: **J1** in the hallway (west to the kitchen is correct; south leads toward the
+fire) and **J2** in the kitchen (three alike doors: mudroom → back door is correct, the living-room door is
+hot with smoke behind it, the laundry is a dead end). See `docs/decisions_and_risks.md` D14–D24.
 
 ## Build for a phone
 

@@ -70,7 +70,8 @@ namespace MM806.Runtime
             {
                 UnityEditor.SessionState.SetBool("MM806_ExitAfterWalkthrough", false);
                 bool failed = report.Exists(l => l.Contains("FAIL") || l.Contains("ERROR"));
-                UnityEditor.EditorApplication.delayCall += () => UnityEditor.EditorApplication.Exit(failed ? 1 : 0);
+                UnityEditor.SessionState.SetBool("MM806_WalkthroughFailed", failed);
+                UnityEditor.SessionState.SetBool("MM806_ExitNow", true);   // MM806Menu exits once the editor is back in edit mode
             }
         }
 
@@ -160,7 +161,7 @@ namespace MM806.Runtime
             yield return Wait(0.3f);
             yield return Shot("04a_J1_view_into_kitchen");
             yield return Move("N08", 1.2f);
-            LookAt(2.0f, 9.0f);
+            LookAt(2.55f, 9.0f);
             yield return Wait(0.3f);
             yield return Shot("04c_J2_kitchen_doors");
             game.Rig.SetStereo(true);

@@ -18,7 +18,7 @@ namespace MM806.Runtime
         public float smokeScale = 1f;            // performance knob: multiplies smoke card counts
         public Transform viewer;                 // the participant's head (set by EvacuationGame)
         public float maxFogDensity = 0.30f;      // exponential-squared density inside the thickest smoke
-        public float fogReach = 3.5f;            // metres outside a smoke zone where fog starts to thicken
+        public float fogReach = 1.5f;            // metres outside a smoke zone where fog starts to thicken (fog ignores walls, keep short)
         public float fogRampSeconds = 8f;        // smoke builds up after the alarm
 
         static readonly Color FogColor = new Color(0.30f, 0.30f, 0.31f);
@@ -64,8 +64,8 @@ namespace MM806.Runtime
             foreach (var f in layout.fires)
             {
                 var pos = new Vector3(f.x, 0.85f, f.z);   // top of the burning sofa
-                systems.Add(MakeFlames(root, "FlamesCore", pos, f.radius * 0.6f, fireMat, 70, new Color(1f, 0.9f, 0.45f, 0.95f), new Color(1f, 0.7f, 0.25f, 0.95f), 0.35f, 0.75f));
-                systems.Add(MakeFlames(root, "FlamesOuter", pos, f.radius, fireMat, 50, new Color(1f, 0.45f, 0.08f, 0.8f), new Color(0.9f, 0.25f, 0.05f, 0.8f), 0.6f, 1.2f));
+                systems.Add(MakeFlames(root, "FlamesCore", pos, f.radius * 0.6f, fireMat, 80, new Color(1f, 0.9f, 0.45f, 1f), new Color(1f, 0.7f, 0.25f, 1f), 0.5f, 1.0f));
+                systems.Add(MakeFlames(root, "FlamesOuter", pos, f.radius, fireMat, 60, new Color(1f, 0.45f, 0.08f, 0.9f), new Color(0.9f, 0.25f, 0.05f, 0.9f), 0.8f, 1.6f));
                 systems.Add(MakeSparks(root, pos + Vector3.up * 0.3f, fireMat));
                 systems.Add(MakeSmokeColumn(root, pos + Vector3.up * 0.7f, smokeMat));
                 var lg = new GameObject("FireLight");
