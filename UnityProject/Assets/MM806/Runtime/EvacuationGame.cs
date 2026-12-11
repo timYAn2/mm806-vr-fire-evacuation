@@ -1,0 +1,685 @@
+// Orchestrates one training round:
+//   Briefing (facilitator picks condition) -> Tutorial -> alarm -> Evacuation -> Feedback -> Reset.
+// All rules and logging live in MM806.Core.EvacuationSession; this class only turns gaze and key
+// input into session calls and keeps the scene views in sync with the session state.
+// Desktop (keyboard/mouse) and phone (gyro + stereo) use exactly this code path.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using MM806.Core;
+using UnityEngine;
+
+namespace MM806.Runtime
+{
+    [RequireComponent(typeof(MaterialLibrary))]
+    public class EvacuationGame : MonoBehaviour
+    {
+        [Header("Session")]
+        public string layoutResource = "house_layout";
+        [Tooltip("Seconds from alarm to timeout. <= 0 uses the layout default (120 s, the proposal's pilot value).")]
+        public float timeLimitS = 0f;
+        public float dwellSeconds = 1.5f;
+        public float exitDwellSeconds = 3f;
+        public float alarmDelayS = 2f;
+
+        [Header("Display")]
+        public bool showTimer = true;
+        public bool showScoreToParticipant = true;   // demo default; set false for study sessions
+        public bool recordFrameTimes = true;
+        [Tooltip("Session id prefix. Automated runs use AUTO-S so they can never be mistaken for participant sessions.")]
+        public string sessionIdPrefix = "S";
+
+        enum UiState { Briefing, Tutorial, AlarmPending, Evacuation, Feedback }
+
+        MaterialLibrary lib;
+        HouseLayout layout;
+        BuiltHouse house;
+        HazardEffects hazards;
+        PlayerRig rig;
+        Hud hud;
+        GazeInteractor gaze;
+        MapPanel map;
+        BeltFollower belt;
+        Button3D mapButton, exitButton;
+        Transform briefingPanel, feedbackPanel, readyPanel;
+        TextMesh briefingStatus, feedbackTitle, feedbackBody;
+
+        UiState state;
+        EvacuationSession session;
+        CsvEventLogger logger;
+        double t0;
+        double alarmPendingUntil;
+        string lastLogPath = "";
+
+        readonly List<string> tutorialSteps = new List<string>();
+        int stepIndex;
+        double stepStartedAt;
+        float yawTravel, lastYaw;
+        bool pendingStepComplete, tutorialMapOpened;
+        Vector3 mapAnchorPos;
+        bool mapPractice;
+
+        readonly List<float> frameMs = new List<float>();
+        readonly List<double> frameT = new List<double>();
+        readonly List<string> frameNode = new List<string>();
+        string perfSummary = "";
+
+        public EvacuationSession Session { get { return session; } }
+        public string LastLogPath { get { return lastLogPath; } }
+
+        // ---- automation hooks (scripted walkthrough / tests); they go through the same callbacks as gaze
+        public BuiltHouse House { get { return house; } }
+        public PlayerRig Rig { get { return rig; } }
+        public Button3D MapButton { get { return mapButton; } }
+        public Button3D ExitButton { get { return exitButton; } }
+        public Button3D ReadyButton { get; private set; }
+        public Button3D CloseMapButton { get { return map.closeButton; } }
+        public string TutorialStepNow { get { return state == UiState.Tutorial ? CurrentStep : ""; } }
+        public bool InEvacuation { get { return state == UiState.Evacuation; } }
+        public bool ShowingFeedback { get { return state == UiState.Feedback && feedbackShowAt < 0; } }
+        public bool InBriefing { get { return state == UiState.Briefing; } }
+        public void AutomationBegin(string condition) { BeginSession(condition); }
+        public void AutomationRestart() { GoBriefing(); }
+
+        double T() { return Time.unscaledTimeAsDouble - t0; }
+
+        // ================================================================== setup
+        void Start()
+        {
+            lib = GetComponent<MaterialLibrary>();
+            lib.EnsureFallbacks();
+            var asset = Resources.Load<TextAsset>(layoutResource);
+            if (asset == null) { Debug.LogError("[MM806] Resources/" + layoutResource + ".json not found"); enabled = false; return; }
+            layout = JsonUtility.FromJson<HouseLayout>(asset.text);
+            layout.Validate();
+            if (timeLimitS <= 0) timeLimitS = layout.default_time_limit_s;
+
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.42f, 0.42f, 0.45f);
+            var sun = new GameObject("MM806_Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 0.9f;
+            sun.shadows = LightShadows.None;
+            sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+
+            house = HouseBuilder.Build(layout, lib, transform);
+            hazards = new GameObject("Hazards").AddComponent<HazardEffects>();
+            hazards.transform.SetParent(transform, false);
+            hazards.Build(layout, lib, hazards.transform);
+
+            rig = new GameObject("PlayerRig").AddComponent<PlayerRig>();
+            rig.Build(lib);
+            hud = rig.gameObject.AddComponent<Hud>();
+            hud.Build(rig.Head);
+            gaze = rig.gameObject.AddComponent<GazeInteractor>();
+            gaze.head = rig.Head;
+            gaze.hud = hud;
+            gaze.defaultDwell = dwellSeconds;
+            gaze.Build(lib);
+
+            map = new GameObject("Map").AddComponent<MapPanel>();
+            map.Build(layout, lib);
+            map.closeButton.onActivate = () => RequestMap(false);
+
+            var beltGo = new GameObject("Belt");
+            belt = beltGo.AddComponent<BeltFollower>();
+            belt.head = rig.Head;
+            mapButton = Button3D.Create(beltGo.transform, "MapButton", "MAP", new Vector3(-0.17f, 0, 0), new Vector2(0.3f, 0.1f), new Color(0.15f, 0.35f, 0.6f, 0.9f), lib);
+            mapButton.hint = "Open / close the map";
+            mapButton.onActivate = () => RequestMap(session != null && !session.MapOpen);
+            exitButton = Button3D.Create(beltGo.transform, "ExitButton", "EXIT", new Vector3(0.17f, 0, 0), new Vector2(0.3f, 0.1f), new Color(0.45f, 0.12f, 0.12f, 0.9f), lib);
+            exitButton.hint = "Keep looking to stop the session";
+            exitButton.dwellSeconds = exitDwellSeconds;
+            exitButton.onActivate = QuitSession;
+
+            BuildBriefingPanel();
+            BuildFeedbackPanel();
+            BuildReadyPanel();
+
+            foreach (var kv in house.doors)
+            {
+                var id = kv.Key;
+                kv.Value.onActivate = () => OnDoorGaze(id);
+            }
+            foreach (var kv in house.markers)
+            {
+                var id = kv.Key;
+                kv.Value.onActivate = () => OnMarkerGaze(id);
+            }
+            GoBriefing();
+#if UNITY_EDITOR
+            if (UnityEditor.SessionState.GetBool("MM806_Walkthrough", false))
+            {
+                UnityEditor.SessionState.SetBool("MM806_Walkthrough", false);
+                gameObject.AddComponent<ScriptedWalkthrough>();
+            }
+            if (UnityEditor.SessionState.GetBool("MM806_Demo", false))
+            {
+                UnityEditor.SessionState.SetBool("MM806_Demo", false);
+                gameObject.AddComponent<DemoWalkthrough>();
+            }
+#endif
+        }
+
+        Transform Panel(string name, Vector2 size, out TextMesh title, out TextMesh body, string titleText)
+        {
+            var root = new GameObject(name).transform;
+            var bg = MaterialLibrary.CreateQuad();
+            bg.name = "Backdrop";
+            Destroy(bg.GetComponent<Collider>());
+            bg.transform.SetParent(root, false);
+            bg.transform.localPosition = new Vector3(0, 0, 0.01f);
+            bg.transform.localScale = new Vector3(size.x, size.y, 1);
+            bg.GetComponent<Renderer>().sharedMaterial = lib.overlay;
+            MaterialLibrary.SetColor(bg.GetComponent<Renderer>(), new Color(0.05f, 0.06f, 0.08f, 0.88f));
+            title = MaterialLibrary.MakeText(root, "Title", titleText, new Vector3(0, size.y / 2 - 0.09f, 0), 0.075f, Color.white);
+            body = MaterialLibrary.MakeText(root, "Body", "", new Vector3(-size.x / 2 + 0.08f, size.y / 2 - 0.2f, 0), 0.045f, new Color(0.9f, 0.92f, 0.95f), TextAnchor.UpperLeft, TextAlignment.Left);
+            return root;
+        }
+
+        void BuildBriefingPanel()
+        {
+            TextMesh title;
+            briefingPanel = Panel("BriefingPanel", new Vector2(1.5f, 1.0f), out title, out briefingStatus, "Residential Fire Evacuation Training");
+            var c = new Color(0.15f, 0.35f, 0.55f, 0.95f);
+            Button3D.Create(briefingPanel, "CondMap", "Condition A: map available", new Vector3(-0.36f, -0.12f, -0.01f), new Vector2(0.66f, 0.12f), c, lib).onActivate = () => BeginSession(EvacuationSession.ConditionMap);
+            Button3D.Create(briefingPanel, "CondNoMap", "Condition B: no map", new Vector3(0.36f, -0.12f, -0.01f), new Vector2(0.66f, 0.12f), c, lib).onActivate = () => BeginSession(EvacuationSession.ConditionNoMap);
+            var g = new Color(0.25f, 0.25f, 0.3f, 0.95f);
+            Button3D.Create(briefingPanel, "VolDown", "Volume -", new Vector3(-0.54f, -0.36f, -0.01f), new Vector2(0.3f, 0.1f), g, lib).onActivate = () => ChangeVolume(-0.1f);
+            Button3D.Create(briefingPanel, "VolUp", "Volume +", new Vector3(-0.2f, -0.36f, -0.01f), new Vector2(0.3f, 0.1f), g, lib).onActivate = () => ChangeVolume(0.1f);
+            Button3D.Create(briefingPanel, "TimeDown", "Time -15 s", new Vector3(0.2f, -0.36f, -0.01f), new Vector2(0.3f, 0.1f), g, lib).onActivate = () => ChangeTimeLimit(-15f);
+            Button3D.Create(briefingPanel, "TimeUp", "Time +15 s", new Vector3(0.54f, -0.36f, -0.01f), new Vector2(0.3f, 0.1f), g, lib).onActivate = () => ChangeTimeLimit(15f);
+        }
+
+        void BuildFeedbackPanel()
+        {
+            feedbackPanel = Panel("FeedbackPanel", new Vector2(1.5f, 1.05f), out feedbackTitle, out feedbackBody, "");
+            Button3D.Create(feedbackPanel, "Restart", "Restart", new Vector3(0, -0.42f, -0.01f), new Vector2(0.4f, 0.11f), new Color(0.15f, 0.45f, 0.25f, 0.95f), lib).onActivate = GoBriefing;
+            feedbackPanel.gameObject.SetActive(false);
+        }
+
+        void BuildReadyPanel()
+        {
+            readyPanel = new GameObject("ReadyPanel").transform;
+            var b = Button3D.Create(readyPanel, "Ready", "READY", Vector3.zero, new Vector2(0.4f, 0.14f), new Color(0.15f, 0.45f, 0.25f, 0.95f), lib);
+            b.hint = "Keep looking to start";
+            ReadyButton = b;
+            b.onActivate = () => { if (state == UiState.Tutorial && CurrentStep == "ready") CompleteStep(); };
+            readyPanel.gameObject.SetActive(false);
+        }
+
+        void PlaceInFront(Transform panel, float distance, float dy)
+        {
+            var rot = Quaternion.Euler(0, rig.HeadWorldYaw, 0);
+            panel.position = rig.Head.position + rot * new Vector3(0, dy, distance);
+            panel.rotation = rot;
+        }
+
+        // ================================================================== flow
+        void GoBriefing()
+        {
+            CloseLogger();
+            session = null;
+            state = UiState.Briefing;
+            pendingStepComplete = false;
+            feedbackShowAt = -1f;
+            hazards.StopAll();
+            hud.SetAlarm(false);
+            hud.SetTimer("");
+            map.Hide();
+            foreach (var d in layout.doors) house.doors[d.id].SetOpen(d.open_initially, true);
+            var start = layout.Node(layout.start_node);
+            rig.PlaceAt(HouseBuilder.NodePos(start), layout.start_yaw_deg);
+            gaze.Clear();
+            feedbackPanel.gameObject.SetActive(false);
+            readyPanel.gameObject.SetActive(false);
+            belt.gameObject.SetActive(false);
+            briefingPanel.gameObject.SetActive(true);
+            PlaceInFront(briefingPanel, 1.7f, -0.1f);
+            RefreshInteractables();
+            UpdateBriefingText();
+            hud.SetMessage("Facilitator: choose the condition (gaze, or key 1 / 2)");
+        }
+
+        void UpdateBriefingText()
+        {
+            if (briefingStatus == null) return;
+            briefingStatus.text = string.Format(CultureInfo.InvariantCulture,
+                "Seated, turn your head to look around.\nTime limit: {0:0} s     Alarm volume: {1:0}%\nDevice: {2}   {3}",
+                timeLimitS, hazards.Volume * 100f, SystemInfo.deviceModel, rig.Stereo ? "stereo (headset)" : "desktop view");
+        }
+
+        void BeginSession(string condition)
+        {
+            if (state != UiState.Briefing) return;
+            var id = NewSessionId();
+            lastLogPath = Path.Combine(Application.persistentDataPath, "MM806_sessions", id + ".csv");
+            logger = new CsvEventLogger(lastLogPath);
+            session = new EvacuationSession(layout, id, condition, timeLimitS, logger);
+            session.Logged += OnLogged;
+            t0 = Time.unscaledTimeAsDouble;
+            session.Begin(T());
+            session.LogRuntime("CONFIG", "runtime", string.Format(CultureInfo.InvariantCulture,
+                "app={0};unity={1};platform={2};device={3};stereo={4};dwell_s={5:0.00};volume={6:0.00}",
+                Application.version, Application.unityVersion, Application.platform, SystemInfo.deviceModel.Replace(";", " "),
+                rig.Stereo ? 1 : 0, dwellSeconds, hazards.Volume), T());
+            Debug.Log("[MM806] Session " + id + " (" + condition + ") logging to " + lastLogPath);
+
+            briefingPanel.gameObject.SetActive(false);
+            tutorialSteps.Clear();
+            tutorialSteps.AddRange(new[] { "look_around", "move", "door" });
+            if (session.MapAllowed) tutorialSteps.Add("map");
+            tutorialSteps.Add("return");
+            tutorialSteps.Add("ready");
+            stepIndex = 0;
+            tutorialMapOpened = false;
+            state = UiState.Tutorial;
+            belt.gameObject.SetActive(true);
+            belt.SnapNow();
+            ShowTutorialStep();
+        }
+
+        string CurrentStep { get { return stepIndex < tutorialSteps.Count ? tutorialSteps[stepIndex] : ""; } }
+
+        string TutorialTargetNode()
+        {
+            foreach (var n in layout.nodes) if (n.tutorial && n.id != layout.start_node) return n.id;
+            return layout.start_node;
+        }
+
+        string TutorialDoor()
+        {
+            foreach (var d in layout.doors) if (d.tutorial) return d.id;
+            return "";
+        }
+
+        void ShowTutorialStep()
+        {
+            stepStartedAt = T();
+            yawTravel = 0;
+            lastYaw = rig.HeadWorldYaw;
+            readyPanel.gameObject.SetActive(false);
+            switch (CurrentStep)
+            {
+                case "look_around":
+                    hud.SetMessage("Look around the room.\nTurn your head slowly left and right.");
+                    break;
+                case "move":
+                    hud.SetMessage("Look at the glowing circle on the floor and keep\nlooking (or press the button) to move there.");
+                    break;
+                case "door":
+                    hud.SetMessage("Doors work the same way.\nLook at the closet door and keep looking.");
+                    break;
+                case "map":
+                    hud.SetMessage("Look down at MAP and keep looking to open a\npractice map. Close it the same way.");
+                    break;
+                case "return":
+                    hud.SetMessage("Move back to the middle of the room.");
+                    break;
+                case "ready":
+                    hud.SetMessage("When the alarm sounds, leave the house and go to the\nASSEMBLY POINT sign in front of the house. Look at READY.");
+                    readyPanel.gameObject.SetActive(true);
+                    PlaceInFront(readyPanel, 1.4f, -0.15f);
+                    break;
+            }
+            // a step whose goal is already met (e.g. the participant walked back early) completes at once
+            if ((CurrentStep == "move" && session.CurrentNode == TutorialTargetNode()) ||
+                (CurrentStep == "return" && session.CurrentNode == layout.start_node) ||
+                (CurrentStep == "door" && session.IsDoorOpen(TutorialDoor())))
+                pendingStepComplete = true;
+            RefreshInteractables();
+        }
+
+        void CompleteStep()
+        {
+            if (session == null || state != UiState.Tutorial) return;
+            var step = CurrentStep;
+            session.TutorialStep(step, T());
+            stepIndex++;
+            if (step == "ready")
+            {
+                readyPanel.gameObject.SetActive(false);
+                hud.SetMessage("");
+                state = UiState.AlarmPending;
+                alarmPendingUntil = T() + alarmDelayS;
+                RefreshInteractables();
+                return;
+            }
+            ShowTutorialStep();
+        }
+
+        void OnLogged(EventRecord r)
+        {
+            switch (r.Event)
+            {
+                case "ALARM_START":
+                    rig.PlaceAt(HouseBuilder.NodePos(layout.Node(layout.start_node)), layout.start_yaw_deg);
+                    belt.SnapNow();
+                    hazards.StartAlarm();
+                    hud.SetAlarm(true);
+                    hud.Toast("Get out of the house and go to the assembly point.", 5f);
+                    state = UiState.Evacuation;
+                    frameMs.Clear(); frameT.Clear(); frameNode.Clear();
+                    RefreshInteractables();
+                    break;
+                case "MAP_CLOSE":
+                    map.Hide();
+                    mapButton.SetText("MAP");
+                    if (state == UiState.Tutorial && CurrentStep == "map" && tutorialMapOpened && r.ObjectId == "user") pendingStepComplete = true;
+                    break;
+                case "MAP_OPEN":
+                    if (r.Phase == "tutorial") tutorialMapOpened = true;
+                    break;
+                case "ARRIVE_NODE":
+                    if (state == UiState.Tutorial && ((CurrentStep == "move" && r.ToNode == TutorialTargetNode()) ||
+                                                      (CurrentStep == "return" && r.ToNode == layout.start_node)))
+                        pendingStepComplete = true;
+                    break;
+                case "DOOR_OPEN":
+                    if (state == UiState.Tutorial && CurrentStep == "door" && r.ObjectId == TutorialDoor()) pendingStepComplete = true;
+                    break;
+                case "SESSION_END":
+                    // defer the end screen until the last teleport fade has finished
+                    state = UiState.Feedback;
+                    pendingEndReason = r.Value;
+                    feedbackShowAt = Time.unscaledTime + 0.6f;
+                    hud.SetAlarm(false);
+                    hud.SetTimer("");
+                    belt.gameObject.SetActive(false);
+                    map.Hide();
+                    RefreshInteractables();
+                    break;
+            }
+        }
+
+        string pendingEndReason = "";
+        float feedbackShowAt = -1f;
+
+        void EnterFeedback(string reason)
+        {
+            state = UiState.Feedback;
+            feedbackShowAt = -1f;
+            hud.SetAlarm(false);
+            hud.SetTimer("");
+            hud.SetMessage("");
+            hazards.Quieten();
+            map.Hide();
+            belt.gameObject.SetActive(false);
+            readyPanel.gameObject.SetActive(false);
+            WriteFrameTimes();
+            var s = session;
+            CloseLogger();
+            RefreshInteractables();
+
+            switch (reason)
+            {
+                case EndReason.Arrived: feedbackTitle.text = "You reached the assembly point"; break;
+                case EndReason.Timeout: feedbackTitle.text = "Time is up"; break;
+                default: feedbackTitle.text = "Session stopped"; break;
+            }
+            feedbackTitle.color = reason == EndReason.Arrived ? new Color(0.5f, 1f, 0.55f) : new Color(1f, 0.75f, 0.4f);
+            RenderFeedbackBody(s);
+            feedbackPanel.gameObject.SetActive(true);
+            // level with the eyes regardless of where the participant was looking when they arrived
+            PlaceInFront(feedbackPanel, 1.7f, -0.05f);
+        }
+
+        void RenderFeedbackBody(EvacuationSession s)
+        {
+            if (s == null) return;
+            var sb = new StringBuilder();
+            sb.AppendFormat(CultureInfo.InvariantCulture, "Time since alarm: {0:0.0} s (limit {1:0} s)\n", s.DurationSinceAlarm, s.TimeLimitS);
+            if (showScoreToParticipant)
+            {
+                sb.AppendFormat("Route errors: {0}  (entered fire side {1}, tried to pass fire {2})\n", s.RouteErrors, s.WrongBranchEntries, s.BlockedAttempts);
+                if (s.MapAllowed) sb.AppendFormat(CultureInfo.InvariantCulture, "Map opened: {0}x, {1:0.0} s\n", s.MapOpensEvac, s.MapOpenTimeEvac);
+                var labels = new List<string>();
+                foreach (var n in s.EvacPath) labels.Add(layout.Node(n).label);
+                sb.Append("Path: ").Append(Wrap(string.Join(" > ", labels.ToArray()), 58)).Append('\n');
+                if (perfSummary.Length > 0) sb.Append(perfSummary).Append('\n');
+            }
+            sb.Append("Log: ").Append(Path.GetFileName(lastLogPath)).Append("\n(R or Restart for the next round, S shows/hides details)");
+            feedbackBody.text = sb.ToString();
+        }
+
+        static string Wrap(string s, int width)
+        {
+            var sb = new StringBuilder();
+            int col = 0;
+            foreach (var word in s.Split(' '))
+            {
+                if (col + word.Length > width) { sb.Append("\n      "); col = 6; }
+                sb.Append(word).Append(' ');
+                col += word.Length + 1;
+            }
+            return sb.ToString().TrimEnd();
+        }
+
+        void QuitSession()
+        {
+            if (session != null && !session.Ended) session.Quit(T());
+        }
+
+        // ================================================================== interaction
+        void OnMarkerGaze(string nodeId)
+        {
+            if (session == null || (state != UiState.Tutorial && state != UiState.Evacuation)) return;
+            var reason = session.RequestTeleport(nodeId, T());
+            switch (reason)
+            {
+                case TeleportReason.Moved:
+                    rig.TeleportTo(HouseBuilder.NodePos(layout.Node(nodeId)));
+                    break;
+                case TeleportReason.DoorClosed: hud.Toast("The door is closed."); break;
+                case TeleportReason.Blocked: hud.Toast("Too dangerous - the fire blocks this way."); hud.Flash("FIRE", 1.5f); break;
+                case TeleportReason.TutorialArea: hud.Toast("Stay in this room for the practice."); break;
+            }
+            RefreshInteractables();
+        }
+
+        void OnDoorGaze(string doorId)
+        {
+            if (session == null || (state != UiState.Tutorial && state != UiState.Evacuation)) return;
+            if (session.ToggleDoor(doorId, T())) house.doors[doorId].SetOpen(session.IsDoorOpen(doorId));
+            RefreshInteractables();
+        }
+
+        void RequestMap(bool open)
+        {
+            if (session == null || (state != UiState.Tutorial && state != UiState.Evacuation)) return;
+            if (state == UiState.Tutorial && open && CurrentStep != "map" && !tutorialMapOpened) return; // not introduced yet
+            mapPractice = session.Phase == SessionPhase.Tutorial;
+            if (session.SetMap(open, T()) && open)
+            {
+                map.ShowAt(rig.Head, mapPractice);
+                map.UpdateYouAreHere(rig.transform.position, rig.HeadWorldYaw);
+                mapAnchorPos = rig.transform.position;
+            }
+            mapButton.SetText(session.MapOpen ? "CLOSE MAP" : "MAP");
+        }
+
+        void ChangeVolume(float delta)
+        {
+            hazards.SetVolume(hazards.Volume + delta);
+            if (session != null) session.LogRuntime("VOLUME_CHANGE", "alarm", hazards.Volume.ToString("0.00", CultureInfo.InvariantCulture), T());
+            UpdateBriefingText();
+        }
+
+        void ChangeTimeLimit(float delta)
+        {
+            if (state != UiState.Briefing) return;
+            timeLimitS = Mathf.Clamp(timeLimitS + delta, 30f, 600f);
+            UpdateBriefingText();
+        }
+
+        void RefreshInteractables()
+        {
+            bool active = session != null && (state == UiState.Tutorial || state == UiState.Evacuation)
+                          && !(state == UiState.Tutorial && CurrentStep == "look_around");
+            var neighbours = active ? layout.Neighbours(session.CurrentNode) : new List<string>();
+            foreach (var kv in house.markers)
+            {
+                var reason = active && neighbours.Contains(kv.Key) ? session.CanTeleport(kv.Key) : TeleportReason.NotAdjacent;
+                kv.Value.SetReason(reason);
+                // A blocked target lies beyond the fire (often behind a door), where gaze cannot reach it.
+                // Its marker is shown on the near side of the obstacle instead, so trying that way is possible
+                // (and logged as an attempt), exactly as the rules intend.
+                var node = layout.Node(kv.Key);
+                var home = HouseBuilder.NodePos(node);
+                if (reason == TeleportReason.Blocked)
+                {
+                    var from = HouseBuilder.NodePos(layout.Node(session.CurrentNode));
+                    var edge = layout.EdgeBetween(session.CurrentNode, kv.Key);
+                    Vector3 approach = Vector3.Lerp(from, home, 0.55f);
+                    var door = edge != null && edge.HasDoor ? layout.Door(edge.door) : null;
+                    if (door != null)
+                    {
+                        var c = door.axis == "x" ? new Vector3(door.hinge_x + door.width / 2, 0, door.hinge_z) : new Vector3(door.hinge_x, 0, door.hinge_z + door.width / 2);
+                        approach = c + (from - c).normalized * 0.75f;
+                    }
+                    kv.Value.transform.position = approach;
+                }
+                else kv.Value.transform.position = home;
+            }
+            foreach (var kv in house.doors)
+            {
+                kv.Value.SetUsable(active && session.CanUseDoor(kv.Key));
+                if (session != null && kv.Value.Open != session.IsDoorOpen(kv.Key)) kv.Value.SetOpen(session.IsDoorOpen(kv.Key));
+            }
+            bool showMap = active && session.MapAllowed && (state == UiState.Evacuation || CurrentStep == "map" || tutorialMapOpened);
+            mapButton.SetVisible(showMap);
+            exitButton.SetVisible(session != null && !session.Ended && (state == UiState.Tutorial || state == UiState.AlarmPending || state == UiState.Evacuation));
+            var here = session != null ? layout.Node(session.CurrentNode) : null;
+            house.assemblySignText.SetActive(here != null && here.route == "outside");
+        }
+
+        // ================================================================== per frame
+        void Update()
+        {
+            if (layout == null) return;
+            if (InputAdapter.Down(Cmd.VolumeUp)) ChangeVolume(0.1f);
+            if (InputAdapter.Down(Cmd.VolumeDown)) ChangeVolume(-0.1f);
+
+            switch (state)
+            {
+                case UiState.Briefing:
+                    if (InputAdapter.Down(Cmd.ChooseMap)) BeginSession(EvacuationSession.ConditionMap);
+                    else if (InputAdapter.Down(Cmd.ChooseNoMap)) BeginSession(EvacuationSession.ConditionNoMap);
+                    else if (InputAdapter.Down(Cmd.TimeUp)) ChangeTimeLimit(15f);
+                    else if (InputAdapter.Down(Cmd.TimeDown)) ChangeTimeLimit(-15f);
+                    else if (InputAdapter.Down(Cmd.Quit)) Application.Quit();
+                    if (InputAdapter.Down(Cmd.ToggleStereo)) UpdateBriefingText();
+                    break;
+
+                case UiState.Tutorial:
+                    if (CurrentStep == "look_around")
+                    {
+                        float y = rig.HeadWorldYaw;
+                        yawTravel += Mathf.Abs(Mathf.DeltaAngle(lastYaw, y));
+                        lastYaw = y;
+                        if (yawTravel > 120f || T() - stepStartedAt > 10.0) pendingStepComplete = true;
+                    }
+                    if (pendingStepComplete) { pendingStepComplete = false; CompleteStep(); }
+                    CommonActiveInput();
+                    break;
+
+                case UiState.AlarmPending:
+                    if (T() >= alarmPendingUntil) session.StartAlarm(T());
+                    CommonActiveInput();
+                    break;
+
+                case UiState.Evacuation:
+                    session.Advance(T());
+                    if (state != UiState.Evacuation) break; // timeout just ended the session
+                    double remaining = Math.Max(0, session.TimeLimitS - (T() - session.AlarmTime.Value));
+                    hud.SetTimer(showTimer ? string.Format("{0}:{1:00}", (int)(remaining / 60), (int)(remaining % 60)) : "");
+                    if (recordFrameTimes)
+                    {
+                        frameMs.Add(Time.unscaledDeltaTime * 1000f);
+                        frameT.Add(T() - session.AlarmTime.Value);
+                        frameNode.Add(session.CurrentNode);
+                    }
+                    CommonActiveInput();
+                    break;
+
+                case UiState.Feedback:
+                    if (feedbackShowAt > 0)
+                    {
+                        if (Time.unscaledTime >= feedbackShowAt) EnterFeedback(pendingEndReason);
+                        break;
+                    }
+                    if (InputAdapter.Down(Cmd.Reset) || InputAdapter.Down(Cmd.Quit)) GoBriefing();
+                    else if (InputAdapter.Down(Cmd.ToggleScore))
+                    {
+                        showScoreToParticipant = !showScoreToParticipant;
+                        RenderFeedbackBody(lastEnded);
+                    }
+                    break;
+            }
+
+            hud.SetSuppressed(map.Visible);
+            if (map.Visible)
+            {
+                if (state == UiState.Evacuation && session != null && session.AlarmTime.HasValue)
+                {
+                    double left = Math.Max(0, session.TimeLimitS - (T() - session.AlarmTime.Value));
+                    map.SetTitle(showTimer ? string.Format("FLOOR PLAN     {0}:{1:00}", (int)(left / 60), (int)(left % 60)) : "FLOOR PLAN");
+                }
+                else map.SetTitle("FLOOR PLAN");
+                map.UpdateYouAreHere(rig.transform.position, rig.HeadWorldYaw);
+                if ((rig.transform.position - mapAnchorPos).sqrMagnitude > 0.25f)
+                {
+                    map.ShowAt(rig.Head, mapPractice);
+                    mapAnchorPos = rig.transform.position;
+                }
+            }
+        }
+
+        EvacuationSession lastEnded;
+
+        void CommonActiveInput()
+        {
+            if (session == null) return;
+            if (InputAdapter.Down(Cmd.Map)) RequestMap(!session.MapOpen);
+            if (InputAdapter.Down(Cmd.Quit)) QuitSession();
+        }
+
+        // ================================================================== logging helpers
+        string NewSessionId()
+        {
+            var rnd = new System.Random();
+            return sessionIdPrefix + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" + rnd.Next(0x1000, 0xFFFF).ToString("X4");
+        }
+
+        void CloseLogger()
+        {
+            if (session != null) { lastEnded = session; session.Logged -= OnLogged; }
+            if (logger != null) { logger.Dispose(); logger = null; }
+        }
+
+        void WriteFrameTimes()
+        {
+            perfSummary = "";
+            if (!recordFrameTimes || session == null || frameMs.Count < 10) return;
+            var path = Path.Combine(Application.persistentDataPath, "MM806_sessions", session.SessionId + "_frames.csv");
+            using (var w = new StreamWriter(path, false, new UTF8Encoding(false)))
+            {
+                w.Write("session_id,frame,t_alarm_s,dt_ms,node,stereo,platform\n");
+                for (int i = 0; i < frameMs.Count; i++)
+                    w.Write(string.Format(CultureInfo.InvariantCulture, "{0},{1},{2:0.000},{3:0.000},{4},{5},{6}\n",
+                        session.SessionId, i, frameT[i], frameMs[i], frameNode[i], rig.Stereo ? 1 : 0, Application.platform));
+            }
+            var sorted = new List<float>(frameMs);
+            sorted.Sort();
+            float median = sorted[sorted.Count / 2];
+            float p95 = sorted[Mathf.Min(sorted.Count - 1, Mathf.CeilToInt(sorted.Count * 0.95f) - 1)];
+            perfSummary = string.Format(CultureInfo.InvariantCulture, "Frame time: median {0:0.0} ms, P95 {1:0.0} ms ({2} frames)", median, p95, frameMs.Count);
+            Debug.Log("[MM806] " + perfSummary + " -> " + path);
+        }
+
+        void OnDestroy() { CloseLogger(); }
+        void OnApplicationQuit() { QuitSession(); CloseLogger(); }
+    }
+}

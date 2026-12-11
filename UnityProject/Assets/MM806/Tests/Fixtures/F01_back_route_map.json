@@ -1,0 +1,141 @@
+{
+  "name": "F01_back_route_map",
+  "description": "Tutorial incl. practice map; alarm; correct back-door route; one teleport refused by a closed door; map opened once during evacuation.",
+  "condition": "map",
+  "time_limit_s": 120.0,
+  "actions": [
+    {
+      "t": 1.0,
+      "type": "tutorial_step",
+      "arg": "look_around"
+    },
+    {
+      "t": 3.0,
+      "type": "teleport",
+      "arg": "N00"
+    },
+    {
+      "t": 5.0,
+      "type": "door",
+      "arg": "D_CLOSET"
+    },
+    {
+      "t": 6.0,
+      "type": "door",
+      "arg": "D_CLOSET"
+    },
+    {
+      "t": 7.0,
+      "type": "map_open",
+      "arg": ""
+    },
+    {
+      "t": 9.0,
+      "type": "map_close",
+      "arg": ""
+    },
+    {
+      "t": 10.0,
+      "type": "teleport",
+      "arg": "N01"
+    },
+    {
+      "t": 11.0,
+      "type": "tutorial_step",
+      "arg": "ready"
+    },
+    {
+      "t": 13.0,
+      "type": "alarm",
+      "arg": ""
+    },
+    {
+      "t": 15.0,
+      "type": "teleport",
+      "arg": "N02"
+    },
+    {
+      "t": 16.5,
+      "type": "door",
+      "arg": "D_BED"
+    },
+    {
+      "t": 18.0,
+      "type": "teleport",
+      "arg": "N03"
+    },
+    {
+      "t": 19.0,
+      "type": "map_open",
+      "arg": ""
+    },
+    {
+      "t": 23.0,
+      "type": "map_close",
+      "arg": ""
+    },
+    {
+      "t": 24.5,
+      "type": "teleport",
+      "arg": "N08"
+    },
+    {
+      "t": 25.5,
+      "type": "teleport",
+      "arg": "N10"
+    },
+    {
+      "t": 26.5,
+      "type": "door",
+      "arg": "D_BACK"
+    },
+    {
+      "t": 28.0,
+      "type": "teleport",
+      "arg": "N10"
+    },
+    {
+      "t": 29.5,
+      "type": "teleport",
+      "arg": "N11"
+    },
+    {
+      "t": 31.0,
+      "type": "teleport",
+      "arg": "N12"
+    },
+    {
+      "t": 32.5,
+      "type": "teleport",
+      "arg": "N13"
+    },
+    {
+      "t": 34.0,
+      "type": "teleport",
+      "arg": "N14"
+    }
+  ],
+  "expected": {
+    "end_reason": "arrived",
+    "route_errors": 0,
+    "wrong_branch_entries": 0,
+    "blocked_attempts": 0,
+    "evac_path": [
+      "N02",
+      "N03",
+      "N08",
+      "N10",
+      "N11",
+      "N12",
+      "N13",
+      "N14"
+    ],
+    "duration_alarm_s": 21.0,
+    "map_opens_evac": 1,
+    "map_open_time_evac_s": 4.0,
+    "refused_door_closed": 1,
+    "refused_not_adjacent": 0,
+    "refused_tutorial_area": 0,
+    "refused_blocked": 0
+  }
+}

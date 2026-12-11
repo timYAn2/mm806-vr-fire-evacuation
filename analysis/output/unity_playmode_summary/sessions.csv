@@ -1,0 +1,5 @@
+session_id,condition,end_reason,completed,duration_alarm_s,route_errors,wrong_branch_entries,blocked_attempts,first_decision,map_opens_evac,map_open_time_evac_s,route_error_consistent,excluded
+AUTO-S20261123-034939-E876,map,arrived,True,14.335,0,0,0,back,1,1.307,True,
+AUTO-S20261123-035005-5D25,nomap,arrived,True,16.908,2,1,1,front,0,0,True,
+AUTO-S20261123-035030-15DE,map,quit,False,3.002,0,0,0,,1,0.901,True,
+AUTO-S20261123-035044-23E8,nomap,timeout,False,30.0,1,1,0,front,0,0,True,

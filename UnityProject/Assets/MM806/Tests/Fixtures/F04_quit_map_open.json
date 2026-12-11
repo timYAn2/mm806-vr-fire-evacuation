@@ -1,0 +1,49 @@
+{
+  "name": "F04_quit_map_open",
+  "description": "Participant opens the map and quits while it is open; the map is closed automatically and the quit is logged separately from timeout.",
+  "condition": "map",
+  "time_limit_s": 120.0,
+  "actions": [
+    {
+      "t": 1.0,
+      "type": "tutorial_step",
+      "arg": "ready"
+    },
+    {
+      "t": 2.0,
+      "type": "alarm",
+      "arg": ""
+    },
+    {
+      "t": 4.0,
+      "type": "teleport",
+      "arg": "N02"
+    },
+    {
+      "t": 6.0,
+      "type": "map_open",
+      "arg": ""
+    },
+    {
+      "t": 10.0,
+      "type": "quit",
+      "arg": ""
+    }
+  ],
+  "expected": {
+    "end_reason": "quit",
+    "route_errors": 0,
+    "wrong_branch_entries": 0,
+    "blocked_attempts": 0,
+    "evac_path": [
+      "N02"
+    ],
+    "duration_alarm_s": 8.0,
+    "map_opens_evac": 1,
+    "map_open_time_evac_s": 4.0,
+    "refused_door_closed": 0,
+    "refused_not_adjacent": 0,
+    "refused_tutorial_area": 0,
+    "refused_blocked": 0
+  }
+}

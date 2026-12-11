@@ -1,0 +1,95 @@
+{
+  "name": "F03_timeout_nomap",
+  "description": "Participant re-enters the fire side twice and never reaches the assembly point; session ends by timeout at exactly the time limit. A second blocked attempt 27 s later in the same stay is not double counted.",
+  "condition": "nomap",
+  "time_limit_s": 120.0,
+  "actions": [
+    {
+      "t": 1.0,
+      "type": "tutorial_step",
+      "arg": "ready"
+    },
+    {
+      "t": 2.0,
+      "type": "alarm",
+      "arg": ""
+    },
+    {
+      "t": 4.0,
+      "type": "teleport",
+      "arg": "N02"
+    },
+    {
+      "t": 5.0,
+      "type": "door",
+      "arg": "D_BED"
+    },
+    {
+      "t": 7.0,
+      "type": "teleport",
+      "arg": "N03"
+    },
+    {
+      "t": 9.0,
+      "type": "teleport",
+      "arg": "N04"
+    },
+    {
+      "t": 11.0,
+      "type": "teleport",
+      "arg": "N05"
+    },
+    {
+      "t": 13.0,
+      "type": "teleport",
+      "arg": "N07"
+    },
+    {
+      "t": 40.0,
+      "type": "teleport",
+      "arg": "N07"
+    },
+    {
+      "t": 45.0,
+      "type": "teleport",
+      "arg": "N04"
+    },
+    {
+      "t": 47.0,
+      "type": "teleport",
+      "arg": "N03"
+    },
+    {
+      "t": 50.0,
+      "type": "teleport",
+      "arg": "N04"
+    },
+    {
+      "t": 200.0,
+      "type": "advance",
+      "arg": ""
+    }
+  ],
+  "expected": {
+    "end_reason": "timeout",
+    "route_errors": 3,
+    "wrong_branch_entries": 2,
+    "blocked_attempts": 1,
+    "evac_path": [
+      "N02",
+      "N03",
+      "N04",
+      "N05",
+      "N04",
+      "N03",
+      "N04"
+    ],
+    "duration_alarm_s": 120.0,
+    "map_opens_evac": 0,
+    "map_open_time_evac_s": 0.0,
+    "refused_door_closed": 0,
+    "refused_not_adjacent": 0,
+    "refused_tutorial_area": 0,
+    "refused_blocked": 2
+  }
+}

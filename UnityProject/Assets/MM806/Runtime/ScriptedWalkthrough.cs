@@ -1,0 +1,236 @@
+// Editor-only automated play-through (MM806 > 3. Play Scripted Walkthrough).
+// Drives the real runtime through the SAME callbacks gaze uses (marker / door / button onActivate),
+// so the house, doors, map, hazards, feedback and reset run exactly as for a participant.
+// Four rounds: correct route with map, wrong branch then recovery without map, quit, timeout.
+// Copies each round's CSV to <repo>/data/unity_playmode/ and saves Game-view screenshots to
+// <repo>/docs/screenshots/. Exits Play mode when done. Not included in player builds.
+#if UNITY_EDITOR
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using MM806.Core;
+using UnityEngine;
+
+namespace MM806.Runtime
+{
+    public class ScriptedWalkthrough : MonoBehaviour
+    {
+        EvacuationGame game;
+        readonly List<string> logs = new List<string>();
+        readonly List<string> report = new List<string>();
+        string repo, shots, dataOut;
+
+        IEnumerator Start()
+        {
+            game = GetComponent<EvacuationGame>();
+            game.sessionIdPrefix = "AUTO-S";   // scripted sessions are labelled as such in every log row
+            // only scripted activations: the real gaze ray would otherwise also fire on whatever the camera faces
+            var gaze = game.Rig.GetComponent<GazeInteractor>();
+            if (gaze != null) gaze.enabled = false;
+            repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+            shots = Path.Combine(repo, "docs", "screenshots");
+            dataOut = Path.Combine(repo, "data", "unity_playmode");
+            Directory.CreateDirectory(shots);
+            Directory.CreateDirectory(dataOut);
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return Shot("01_briefing");
+
+            yield return Round1MapCorrectRoute();
+            yield return Restart();
+            yield return Round2NoMapWrongBranch();
+            yield return Restart();
+            yield return Round3Quit();
+            yield return Restart();
+            yield return Round4Timeout();
+
+            foreach (var p in logs)
+            {
+                var dst = Path.Combine(dataOut, Path.GetFileName(p));
+                File.Copy(p, dst, true);
+                var frames = p.Replace(".csv", "_frames.csv");
+                if (File.Exists(frames)) File.Copy(frames, Path.Combine(dataOut, Path.GetFileName(frames)), true);
+            }
+            report.Add("logs copied to " + dataOut);
+            File.WriteAllLines(Path.Combine(dataOut, "walkthrough_report.txt"), report.ToArray());
+            Debug.Log("[MM806][WALKTHROUGH] done\n" + string.Join("\n", report.ToArray()));
+            yield return new WaitForSecondsRealtime(0.5f);
+            UnityEditor.EditorApplication.isPlaying = false;
+        }
+
+        IEnumerator Shot(string name)
+        {
+            ScreenCapture.CaptureScreenshot(Path.Combine(shots, name + ".png"));
+            yield return new WaitForEndOfFrame();
+            yield return null;
+        }
+
+        IEnumerator Wait(float s) { yield return new WaitForSecondsRealtime(s); }
+
+        IEnumerator Gaze(GazeTarget t, float after = 0.9f)
+        {
+            if (t == null) { report.Add("ERROR: missing gaze target"); yield break; }
+            if (!t.isActiveAndEnabled || !t.interactable) report.Add("WARN: target not interactable: " + t.name);
+            if (t.onActivate != null) t.onActivate();
+            yield return new WaitForSecondsRealtime(after);
+        }
+
+        IEnumerator Move(string node, float after = 0.9f) { yield return Gaze(game.House.markers[node], after); }
+        IEnumerator Door(string id, float after = 0.9f) { yield return Gaze(game.House.doors[id], after); }
+
+        IEnumerator LookAround()
+        {
+            for (int i = 0; i < 40 && game.TutorialStepNow == "look_around"; i++)
+            {
+                game.Rig.FaceYaw(game.Rig.HeadWorldYaw + 6f);
+                yield return null;
+                yield return new WaitForSecondsRealtime(0.03f);
+            }
+        }
+
+        IEnumerator Tutorial(bool withMap)
+        {
+            yield return LookAround();
+            yield return Wait(0.3f);
+            Expect("move", game.TutorialStepNow);
+            yield return Move("N00");
+            Expect("door", game.TutorialStepNow);
+            yield return Door("D_CLOSET");
+            if (withMap)
+            {
+                Expect("map", game.TutorialStepNow);
+                yield return Gaze(game.MapButton, 1.2f);
+                yield return Shot("02_tutorial_practice_map");
+                yield return Gaze(game.MapButton);
+            }
+            Expect("return", game.TutorialStepNow);
+            yield return Move("N01");
+            Expect("ready", game.TutorialStepNow);
+            yield return Gaze(game.ReadyButton, 3.2f);   // 2 s alarm delay
+            Expect("evacuation", game.InEvacuation ? "evacuation" : "not evacuating");
+        }
+
+        IEnumerator Round1MapCorrectRoute()
+        {
+            report.Add("Round 1: map condition, back-door route");
+            game.AutomationBegin(EvacuationSession.ConditionMap);
+            var log = game.LastLogPath;
+            yield return Wait(0.5f);
+            yield return Shot("01b_tutorial_start");
+            yield return Tutorial(true);
+            yield return Shot("03_alarm_bedroom");
+            yield return Move("N02");
+            yield return Move("N03");                       // refused: bedroom door closed
+            yield return Door("D_BED");
+            yield return Move("N03", 1.2f);
+            yield return Shot("04_hallway_junction");
+            yield return Gaze(game.MapButton, 1.2f);
+            yield return Shot("05_map_during_evacuation");
+            yield return Gaze(game.MapButton);
+            yield return Move("N08");
+            yield return Move("N10");                       // refused: back door closed
+            yield return Door("D_BACK");
+            yield return Shot("06_back_door_open");
+            yield return Move("N10");
+            yield return Move("N11");
+            yield return Move("N12");
+            yield return Move("N13", 1.2f);
+            yield return Shot("07_side_path");
+            yield return Move("N14", 1.5f);
+            yield return Shot("08_feedback_arrived");
+            Finish(log, "arrived", 0);
+        }
+
+        IEnumerator Round2NoMapWrongBranch()
+        {
+            report.Add("Round 2: no-map condition, fire side first, then back door");
+            game.AutomationBegin(EvacuationSession.ConditionNoMap);
+            var log = game.LastLogPath;
+            yield return Tutorial(false);
+            yield return Move("N02");
+            yield return Door("D_BED");
+            yield return Move("N03");
+            yield return Move("N04", 1.2f);
+            yield return Shot("09_hallway_south_smoke");
+            yield return Move("N05", 1.5f);
+            game.Rig.FaceYaw(Quaternion.LookRotation(new Vector3(2.6f, 0, 1.9f) - game.Rig.transform.position).eulerAngles.y);
+            yield return Wait(0.5f);
+            yield return Shot("10_living_room_fire");
+            var hz = game.GetComponentInChildren<HazardEffects>();
+            if (hz != null) report.Add("  particles at the fire: " + hz.DebugSummary());
+            yield return Move("N07", 1.2f);                 // blocked by fire -> route error
+            yield return Shot("11_blocked_by_fire");
+            yield return Move("N07");                       // same stay -> not counted again
+            yield return Move("N04");
+            yield return Move("N03");
+            yield return Move("N08");
+            yield return Door("D_BACK");
+            yield return Move("N10");
+            yield return Move("N11");
+            yield return Move("N12");
+            yield return Move("N13");
+            yield return Move("N14", 1.5f);
+            yield return Shot("12_feedback_arrived_with_errors");
+            Finish(log, "arrived", 2);
+        }
+
+        IEnumerator Round3Quit()
+        {
+            report.Add("Round 3: map condition, quit with EXIT during evacuation");
+            game.AutomationBegin(EvacuationSession.ConditionMap);
+            var log = game.LastLogPath;
+            yield return Tutorial(true);
+            yield return Move("N02");
+            yield return Gaze(game.MapButton);
+            yield return Gaze(game.ExitButton, 1.5f);
+            yield return Shot("13_feedback_quit");
+            Finish(log, "quit", 0);
+        }
+
+        IEnumerator Round4Timeout()
+        {
+            report.Add("Round 4: no-map condition, 30 s limit, timeout");
+            var previous = game.timeLimitS;
+            game.timeLimitS = 30f;
+            game.AutomationBegin(EvacuationSession.ConditionNoMap);
+            var log = game.LastLogPath;
+            yield return Tutorial(false);
+            yield return Move("N02");
+            yield return Door("D_BED");
+            yield return Move("N03");
+            yield return Move("N04");
+            float until = Time.realtimeSinceStartup + 32f;
+            while (!game.ShowingFeedback && Time.realtimeSinceStartup < until) yield return null;
+            yield return Wait(0.5f);
+            yield return Shot("14_feedback_timeout");
+            game.timeLimitS = previous;
+            Finish(log, "timeout", 1);
+        }
+
+        IEnumerator Restart()
+        {
+            yield return Wait(0.5f);
+            game.AutomationRestart();
+            yield return Wait(1f);
+            Expect("briefing", game.InBriefing ? "briefing" : "not briefing");
+            foreach (var kv in game.House.doors)
+                if (kv.Value.Open) report.Add("ERROR: door " + kv.Key + " still open after reset");
+        }
+
+        void Expect(string want, string got)
+        {
+            if (want != got) report.Add("ERROR: expected " + want + " but was " + got);
+        }
+
+        void Finish(string log, string wantEnd, int wantErrors)
+        {
+            logs.Add(log);
+            var s = game.Session;   // still set while the end screen shows
+            string end = s != null ? s.EndReasonValue : "?";
+            int errors = s != null ? s.RouteErrors : -1;
+            bool ok = end == wantEnd && errors == wantErrors && game.ShowingFeedback;
+            report.Add(string.Format("  {0}: end={1} route_errors={2} feedback={3} log={4}",
+                ok ? "PASS" : "FAIL", end, errors, game.ShowingFeedback, Path.GetFileName(log)));
+        }
+    }
+}
+#endif

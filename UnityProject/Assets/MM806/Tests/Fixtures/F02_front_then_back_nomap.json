@@ -1,0 +1,150 @@
+{
+  "name": "F02_front_then_back_nomap",
+  "description": "No-map condition. Participant enters the fire side (wrong branch), tries to pass the fire twice in one stay (counted once), returns and exits by the back door. A facilitator map key press is denied.",
+  "condition": "nomap",
+  "time_limit_s": 120.0,
+  "actions": [
+    {
+      "t": 1.0,
+      "type": "tutorial_step",
+      "arg": "look_around"
+    },
+    {
+      "t": 3.0,
+      "type": "teleport",
+      "arg": "N00"
+    },
+    {
+      "t": 5.0,
+      "type": "door",
+      "arg": "D_CLOSET"
+    },
+    {
+      "t": 7.0,
+      "type": "teleport",
+      "arg": "N01"
+    },
+    {
+      "t": 8.0,
+      "type": "map_open",
+      "arg": ""
+    },
+    {
+      "t": 9.0,
+      "type": "tutorial_step",
+      "arg": "ready"
+    },
+    {
+      "t": 11.0,
+      "type": "alarm",
+      "arg": ""
+    },
+    {
+      "t": 13.0,
+      "type": "teleport",
+      "arg": "N02"
+    },
+    {
+      "t": 14.0,
+      "type": "door",
+      "arg": "D_BED"
+    },
+    {
+      "t": 15.5,
+      "type": "teleport",
+      "arg": "N03"
+    },
+    {
+      "t": 17.0,
+      "type": "teleport",
+      "arg": "N04"
+    },
+    {
+      "t": 19.0,
+      "type": "teleport",
+      "arg": "N05"
+    },
+    {
+      "t": 21.0,
+      "type": "teleport",
+      "arg": "N07"
+    },
+    {
+      "t": 22.0,
+      "type": "teleport",
+      "arg": "N07"
+    },
+    {
+      "t": 24.0,
+      "type": "teleport",
+      "arg": "N04"
+    },
+    {
+      "t": 26.0,
+      "type": "teleport",
+      "arg": "N03"
+    },
+    {
+      "t": 28.0,
+      "type": "teleport",
+      "arg": "N08"
+    },
+    {
+      "t": 29.0,
+      "type": "door",
+      "arg": "D_BACK"
+    },
+    {
+      "t": 30.5,
+      "type": "teleport",
+      "arg": "N10"
+    },
+    {
+      "t": 32.0,
+      "type": "teleport",
+      "arg": "N11"
+    },
+    {
+      "t": 33.5,
+      "type": "teleport",
+      "arg": "N12"
+    },
+    {
+      "t": 35.0,
+      "type": "teleport",
+      "arg": "N13"
+    },
+    {
+      "t": 36.5,
+      "type": "teleport",
+      "arg": "N14"
+    }
+  ],
+  "expected": {
+    "end_reason": "arrived",
+    "route_errors": 2,
+    "wrong_branch_entries": 1,
+    "blocked_attempts": 1,
+    "evac_path": [
+      "N02",
+      "N03",
+      "N04",
+      "N05",
+      "N04",
+      "N03",
+      "N08",
+      "N10",
+      "N11",
+      "N12",
+      "N13",
+      "N14"
+    ],
+    "duration_alarm_s": 25.5,
+    "map_opens_evac": 0,
+    "map_open_time_evac_s": 0.0,
+    "refused_door_closed": 0,
+    "refused_not_adjacent": 0,
+    "refused_tutorial_area": 0,
+    "refused_blocked": 2
+  }
+}
