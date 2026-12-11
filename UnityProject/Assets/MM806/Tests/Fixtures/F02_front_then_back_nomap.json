@@ -1,8 +1,8 @@
 {
   "name": "F02_front_then_back_nomap",
-  "description": "No-map condition. Participant enters the fire side (wrong branch), tries to pass the fire twice in one stay (counted once), returns and exits by the back door. A facilitator map key press is denied.",
+  "description": "No-map condition. Participant enters the fire side at J1 (wrong branch), tries to pass the fire twice in one stay (counted once), returns, takes the kitchen at J1 and the mudroom door at J2, and exits by the back door. A facilitator map key press is denied.",
   "condition": "nomap",
-  "time_limit_s": 120.0,
+  "time_limit_s": 150.0,
   "actions": [
     {
       "t": 1.0,
@@ -92,30 +92,40 @@
     {
       "t": 29.0,
       "type": "door",
-      "arg": "D_BACK"
+      "arg": "D_MUD"
     },
     {
       "t": 30.5,
       "type": "teleport",
+      "arg": "N09"
+    },
+    {
+      "t": 31.5,
+      "type": "door",
+      "arg": "D_BACK"
+    },
+    {
+      "t": 33.0,
+      "type": "teleport",
       "arg": "N10"
     },
     {
-      "t": 32.0,
+      "t": 34.5,
       "type": "teleport",
       "arg": "N11"
     },
     {
-      "t": 33.5,
+      "t": 36.0,
       "type": "teleport",
       "arg": "N12"
     },
     {
-      "t": 35.0,
+      "t": 37.5,
       "type": "teleport",
       "arg": "N13"
     },
     {
-      "t": 36.5,
+      "t": 39.0,
       "type": "teleport",
       "arg": "N14"
     }
@@ -133,13 +143,14 @@
       "N04",
       "N03",
       "N08",
+      "N09",
       "N10",
       "N11",
       "N12",
       "N13",
       "N14"
     ],
-    "duration_alarm_s": 25.5,
+    "duration_alarm_s": 28.0,
     "map_opens_evac": 0,
     "map_open_time_evac_s": 0.0,
     "refused_door_closed": 0,

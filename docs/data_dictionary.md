@@ -8,7 +8,8 @@ as soon as it happens, so a removed headset leaves a valid partial log (analysis
 File name: `<session_id>.csv` in `Application.persistentDataPath/MM806_sessions/`
 (macOS editor: `~/Library/Application Support/<company>/<product>/MM806_sessions/`,
 Android: `/sdcard/Android/data/<bundle id>/files/MM806_sessions/`).
-Frame times for the same session go to `<session_id>_frames.csv` (see the end of this file).
+Frame times for the same session go to `<session_id>_frames.csv` and the head/position trace to
+`<session_id>_trace.csv`, both next to the event CSV (see the end of this file).
 
 Session ids are random (`S<UTC date-time>-<hex>`) and contain **no participant information**.
 The link between a participant code and a session id, if any, is kept only in
@@ -20,7 +21,7 @@ The link between a participant code and a session id, if any, is kept only in
 | --- | --- | --- |
 | `session_id` | text | anonymous session id; `S…` = real session, `AUTO-S…` = automated Unity walkthrough, `FIX_*` = scripted fixture, `SIM_*` = simulated agent |
 | `condition` | `map` / `nomap` | between-subjects condition; the only difference is map permission |
-| `scenario_id` | text | house + fire layout (`house01_fire_living`) |
+| `scenario_id` | text | house + fire layout (current: `house02_two_junctions`; older logs: `house01_fire_living`) |
 | `seq` | int | 1..n, contiguous within a file |
 | `t_session_s` | seconds, 3 dp | time since `SESSION_START` |
 | `t_alarm_s` | seconds, 3 dp, empty before alarm | time since `ALARM_START` |
@@ -41,10 +42,11 @@ The link between a participant code and a session id, if any, is kept only in
 | `TUTORIAL_STEP` | a tutorial step was completed | step id (`look_around`, `move`, `door`, `map`, `return`, `ready`) | |
 | `ALARM_START` | alarm begins; participant is placed at the start node | | |
 | `ARRIVE_NODE` | a teleport succeeded | | |
-| `DECISION` | leaving a decision node (hallway junction) during evacuation; logged just before the `ARRIVE_NODE` | | route tag of the chosen node: `front` (fire side), `back`, `bedroom`, ... |
+| `DECISION` | leaving a decision node during evacuation; logged just before the `ARRIVE_NODE`. Decision nodes: **J1** = `N03` hallway junction, **J2** = `N08` kitchen | | route tag of the chosen node. J1: `kitchen` (correct, toward J2), `front` (hallway south, fire side), `bedroom` (back). J2: `back` (mudroom via `D_MUD`, correct), `front` (living room via hot door `D_KL`), `laundry` (dead end via `D_LAUNDRY`), `hall` (back to J1) |
 | `TELEPORT_REFUSED` | a teleport was not allowed | | `door_closed`, `blocked`, `not_adjacent`, `tutorial_area` |
 | `ROUTE_ERROR` | see rules below | zone id or blocked edge id | `wrong_branch` / `blocked_attempt` |
 | `DOOR_OPEN` / `DOOR_CLOSE` | door toggled | door id | |
+| `DOOR_TOUCH` | runtime only (Unity): gaze first rests on a closed, usable door during a stay — the participant "checks" the door. Never a route error and not part of the rule engine | door id | `hot=1` (door marked `hot` in the layout, e.g. `D_KL`) / `hot=0` |
 | `DOOR_INTERACT_REFUSED` | door not usable from here | door id | `not_adjacent`, `tutorial_area`, `unknown_door` |
 | `MAP_OPEN` | map shown | | |
 | `MAP_CLOSE` | map hidden | cause: `user`, `alarm_start`, `session_end` | seconds the map was open |
@@ -57,13 +59,16 @@ The link between a participant code and a session id, if any, is kept only in
 Defined before data collection and implemented identically in `EvacuationSession.cs` and
 `evac_core.py`; `analysis/session_metrics.py` recomputes them from raw rows and flags any mismatch.
 
-1. **wrong_branch** — during evacuation, arriving at a node of a `wrong_branch` zone
-   (`front_route` = hallway south N04 + living room N05, the fire side) from a node outside that zone.
-   Moving inside the zone adds nothing; leaving and re-entering counts again.
+1. **wrong_branch** — during evacuation, arriving at a node of a `wrong_branch` zone from a node
+   outside that zone. Zones:
+   - `front_route` = hallway south N04 + living room N05 (the fire side). Reached from J1 (N03 → N04)
+     or from J2 through the hot kitchen door `D_KL` (N08 → N05).
+   - `laundry_dead_end` = laundry room N15, reached from J2 through `D_LAUNDRY` (N08 → N15).
+   Moving inside a zone adds nothing; leaving and re-entering counts again (each entry counts once).
 2. **blocked_attempt** — during evacuation, a teleport refused because the edge is blocked by fire
    (N05 → front door). Counted at most once per blocked edge per stay at a node; repeated attempts in the
    same stay stay visible as `TELEPORT_REFUSED` rows but are not counted again.
-3. **Not route errors**: looking at, opening or closing doors; a teleport refused by a closed door;
+3. **Not route errors**: looking at (`DOOR_TOUCH`), opening or closing doors — including the hot door; a teleport refused by a closed door;
    non-adjacent targets; anything in the tutorial.
 
 ## Outcomes derived per session (`analysis/session_metrics.py`)
@@ -73,7 +78,7 @@ Defined before data collection and implemented identically in `EvacuationSession
 | `route_errors` (primary) | wrong_branch + blocked_attempt, recomputed |
 | `completed` | `SESSION_END` value is `arrived` |
 | `duration_alarm_s` | `t_alarm_s` of `SESSION_END` (= time limit for timeouts) |
-| `first_decision` | value of the first `DECISION` row |
+| `first_decision` | value of the first `DECISION` row (J1 choice in a normal run) |
 | `map_opens_evac`, `map_open_time_evac_s` | `MAP_OPEN` count and summed `MAP_CLOSE` values in the evacuation phase |
 | `refused_*` | counts of `TELEPORT_REFUSED` by reason |
 
@@ -84,3 +89,23 @@ reported separately; time is reported for completers only and always next to the
 
 `session_id, frame, t_alarm_s, dt_ms, node, stereo, platform` — one row per rendered frame during the
 evacuation phase (unscaled delta time). The end screen and Console report median and P95.
+
+## Position trace file (`<session_id>_trace.csv`)
+
+Written by Unity next to the event CSV. Header:
+
+`session_id,t_s,phase,node,x,z,yaw_deg`
+
+| column | meaning |
+| --- | --- |
+| `session_id` | same id as the event CSV |
+| `t_s` | seconds since `SESSION_START` (same clock as `t_session_s`), 3 dp |
+| `phase` | `tutorial` / `evacuation` / `ended` |
+| `node` | current node id |
+| `x`, `z` | head position in metres, layout coordinates (x east, z north) |
+| `yaw_deg` | head yaw in degrees, 0 = north (+z), clockwise |
+
+Sampled at 5 Hz from session start to session end. `analysis/route_overlay.py` draws routes from this
+file when present and otherwise falls back to the node path rebuilt from `ARRIVE_NODE` rows.
+
+`SMOKE_ENTER` is **not** logged (smoke exposure is not an outcome in this study).

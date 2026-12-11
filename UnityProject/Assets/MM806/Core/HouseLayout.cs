@@ -41,6 +41,7 @@ namespace MM806.Core
         public float swing;
         public bool open_initially;
         public bool tutorial;
+        public bool hot;            // fire behind it: feels hot, glows and smokes at the gap (hazard cue only, never a rule)
         public string[] nodes;
     }
 

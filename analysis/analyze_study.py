@@ -143,7 +143,15 @@ def main():
     row("Quit", lambda g: sum(s["end_reason"] == "quit" for s in g))
     row("Time to assembly point, completers only (median s)",
         lambda g: f"{np.median([s['duration_alarm_s'] for s in g if s['completed']]):.1f}" if any(s["completed"] for s in g) else "-")
-    row("First choice at junction = fire side", lambda g: f"{sum(s['first_decision'] == 'front' for s in g)} / {len(g)}")
+    row("First choice at J1 (hallway) = fire side", lambda g: f"{sum(s['first_decision'] == 'front' for s in g)} / {len(g)}")
+    j2 = (layout.get("decision_nodes") or [None, None])[1:2]
+
+    def first_at(sess, node):
+        return next((d[2] for d in sess["decisions"] if d[0] == node), "")
+
+    if j2:
+        row("First choice at J2 (kitchen doors) = mudroom (correct)",
+            lambda g: f"{sum(first_at(s, j2[0]) == 'back' for s in g)} / {sum(bool(first_at(s, j2[0])) for s in g)} reaching J2")
     row("Opened map at least once", lambda g: f"{sum(s['map_opens_evac'] > 0 for s in g)} / {len(g)}")
     lines += ["",
               f"- Primary outcome, mean difference (map - no map): **{diff:.2f}** route errors, "

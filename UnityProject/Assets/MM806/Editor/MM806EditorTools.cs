@@ -46,6 +46,7 @@ namespace MM806.EditorTools
             lib.particleAdditive = Mat("M_Fire", MaterialLibrary.ParticleAddShaders);
             lib.overlay = Mat("M_Overlay", MaterialLibrary.OverlayShaders);
             lib.overlayText = Mat("M_OverlayText", MaterialLibrary.OverlayTextShaders);
+            lib.lensComposite = Mat("M_LensComposite", new[] { "MM806/LensComposite" });
             go.AddComponent<EvacuationGame>();
             EditorSceneManager.SaveScene(scene, ScenePath);
 
@@ -115,6 +116,20 @@ namespace MM806.EditorTools
             EditorApplication.isPlaying = true;
         }
 
+        /// <summary>
+        /// Command-line entry (opens the editor WITH graphics so screenshots work):
+        ///   Unity -projectPath UnityProject -executeMethod MM806.EditorTools.MM806Menu.BatchWalkthrough
+        /// Rebuilds the scene, plays the scripted walkthrough and exits (code 1 if any round fails).
+        /// </summary>
+        public static void BatchWalkthrough()
+        {
+            CreateSceneNoPrompt();
+            EditorSceneManager.OpenScene(ScenePath);
+            SessionState.SetBool("MM806_ExitAfterWalkthrough", true);
+            SessionState.SetBool("MM806_Walkthrough", true);
+            EditorApplication.isPlaying = true;
+        }
+
         [MenuItem("MM806/8. Record Demo Video", priority = 8)]
         public static void RecordDemo()
         {
@@ -155,7 +170,11 @@ namespace MM806.EditorTools
         public static void BuildIOS()
         {
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
-            PlayerSettings.iOS.cameraUsageDescription = "Not used";
+            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.iOS.cameraUsageDescription = "The camera is only used to scan the QR code printed on a Cardboard-style headset viewer.";
+            if (string.IsNullOrEmpty(PlayerSettings.GetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.iOS)) || PlayerSettings.GetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.iOS).StartsWith("com.DefaultCompany"))
+                PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.iOS, "ca.ualberta.mm806.fireevac");
             Build(BuildTarget.iOS, "iOS");
         }
 

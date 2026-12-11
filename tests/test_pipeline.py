@@ -77,7 +77,7 @@ class PipelineTests(unittest.TestCase):
         taken = [a["arg"] for a in fx["actions"]
                  if a["type"] == "teleport" and a["t"] > alarm_t and (a["t"], a["arg"]) not in refused]
         self.assertEqual(m["evac_path"], taken)
-        self.assertEqual([d[2] for d in m["decisions"]], ["front", "back"])
+        self.assertEqual([d[2] for d in m["decisions"]], ["front", "kitchen", "back"])
         self.assertTrue(Path(m["png"]).exists())
         self.assertIn("ROUTE ERROR: wrong_branch", Path(m["md"]).read_text(encoding="utf-8"))
 
@@ -102,6 +102,47 @@ class PipelineTests(unittest.TestCase):
         m = compute(read_session(path), self.layout)
         self.assertEqual(m["end_reason"], "incomplete_log")
         self.assertFalse(m["completed"])
+
+    def test_runtime_door_touch_is_never_a_route_error(self):
+        fx = json.loads((FIXTURES[0]).read_text(encoding="utf-8"))
+        path = run_to_csv(fx, self.dir)
+        before = compute(read_session(path), self.layout)
+        rows = read_session(path)
+        i = next(k for k, r in enumerate(rows) if r["event"] == "ALARM_START")
+        touch = dict(rows[i], event="DOOR_TOUCH", object_id="D_KL", value="hot=1", route_error="0")
+        rows.insert(i + 1, touch)
+        for k, r in enumerate(rows, start=1):
+            r["seq"] = str(k)
+        with open(path, "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=CSV_HEADER, lineterminator="\n")
+            w.writeheader()
+            w.writerows(rows)
+        after = compute(read_session(path), self.layout)
+        self.assertEqual(after["route_errors"], before["route_errors"])
+        self.assertEqual(after["evac_path"], before["evac_path"])
+
+    def test_route_overlay_uses_trace_or_node_fallback(self):
+        import route_overlay
+        for fx_path in FIXTURES:
+            run_to_csv(json.loads(fx_path.read_text(encoding="utf-8")), self.dir)
+        f01 = next(self.dir.glob("FIX_F01*.csv"))
+        sid = f01.stem
+        with open(self.dir / f"{sid}_trace.csv", "w", newline="", encoding="utf-8") as f:
+            f.write("session_id,t_s,phase,node,x,z,yaw_deg\n")
+            for k, (x, z) in enumerate([(9.5, 6.5), (8.0, 7.0), (6.0, 6.7), (2.6, 6.3)]):
+                f.write(f"{sid},{13 + k * 0.2:.3f},evacuation,N0{k},{x},{z},270\n")
+        layout = load_layout(LAYOUT_PATH)
+        csvs, _ = route_overlay.collect_csvs([self.dir])
+        self.assertFalse(any(p.stem.endswith("_trace") for p in csvs))
+        routes = {r["id"]: r for r in (route_overlay.session_route(p, layout) for p in csvs) if r}
+        self.assertEqual(routes[sid]["source"], "trace")
+        self.assertEqual(len(routes[sid]["points"]), 4)
+        f02 = routes["FIX_F02_front_then_back_nomap"]
+        self.assertEqual(f02["source"], "nodes")
+        self.assertEqual(len(f02["points"]), 1 + 13)  # alarm node + every arrival
+        out = self.dir / "overlay.png"
+        self.assertEqual(route_overlay.main([str(self.dir), "--out", str(out)]), 0)
+        self.assertTrue(out.exists())
 
 
 if __name__ == "__main__":

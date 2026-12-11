@@ -135,7 +135,7 @@ namespace MM806.Runtime
             var holder = new GameObject(name + "_Label").transform;
             holder.SetParent(parent, false);
             holder.localPosition = localPos + new Vector3(0, 0, -0.005f);
-            b.label = MaterialLibrary.MakeText(holder, "Text", text, Vector3.zero, Mathf.Min(0.06f, size.y * 0.42f), Color.white);
+            b.label = UiText.Crisp(MaterialLibrary.MakeText(holder, "Text", text, Vector3.zero, Mathf.Min(0.06f, size.y * 0.42f), Color.white));
             b.onHighlight = h => { b.highlighted = h; b.Refresh(); };
             b.Refresh();
             return b;
@@ -159,12 +159,16 @@ namespace MM806.Runtime
     /// <summary>
     /// Buttons that sit low in front of the participant and follow body yaw lazily, so they can be
     /// reached by looking down (head-locked buttons cannot be gazed at).
+    /// Default placement: about 0.85 m from the eyes, 40 degrees below the horizon, tilted to face the
+    /// eyes. The 0.1 m buttons then cover roughly 37-43 degrees down, so looking straight ahead in the
+    /// 70-degree desktop view (bottom edge 35 degrees down) they are fully out of view rather than cut
+    /// in half, and looking down 30 degrees shows them whole.
     /// </summary>
     public class BeltFollower : MonoBehaviour
     {
         public Transform head;
-        public float distance = 0.9f;
-        public float drop = 0.62f;
+        public float distance = 0.65f;
+        public float drop = 0.55f;
         public float followAngle = 35f;
         float yaw;
 
@@ -189,7 +193,31 @@ namespace MM806.Runtime
         {
             var rot = Quaternion.Euler(0, yaw, 0);
             transform.position = head.position + rot * new Vector3(0, -drop, distance);
-            transform.rotation = rot * Quaternion.Euler(35f, 0, 0);
+            // tilt the belt so its face is perpendicular to the line of sight from the eyes
+            float tilt = Mathf.Atan2(drop, Mathf.Max(0.01f, distance)) * Mathf.Rad2Deg;
+            transform.rotation = rot * Quaternion.Euler(tilt, 0, 0);
+        }
+    }
+
+    /// <summary>
+    /// Sharper TextMesh labels without TextMesh Pro: render the glyphs from a large font size and
+    /// shrink characterSize by the same factor, so the world size is unchanged but the glyph atlas
+    /// has more pixels per letter. Idempotent (a label already at CrispFontSize is left alone).
+    /// </summary>
+    public static class UiText
+    {
+        public const int CrispFontSize = 128;
+
+        public static TextMesh Crisp(TextMesh tm)
+        {
+            if (tm == null) return null;
+            int from = tm.fontSize > 0 ? tm.fontSize : 64;
+            if (from != CrispFontSize)
+            {
+                tm.characterSize *= (float)from / CrispFontSize;
+                tm.fontSize = CrispFontSize;
+            }
+            return tm;
         }
     }
 }

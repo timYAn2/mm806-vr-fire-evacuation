@@ -24,6 +24,8 @@ namespace MM806.Runtime
         ToggleScore,    // S (show/hide route errors on the feedback screen)
         TurnLeft,       // Q or left arrow
         TurnRight,      // E or right arrow
+        Facilitator,    // F (show/hide the facilitator panel; on a phone: triple-tap the top-left corner)
+        Start,          // Enter (facilitator starts the round once the headset is on)
     }
 
     public static class InputAdapter
@@ -52,6 +54,8 @@ namespace MM806.Runtime
                 case Cmd.ToggleScore: return Input.GetKeyDown(KeyCode.S);
                 case Cmd.TurnLeft: return Input.GetKeyDown(KeyCode.Q) || Input.GetKeyDown(KeyCode.LeftArrow);
                 case Cmd.TurnRight: return Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.RightArrow);
+                case Cmd.Facilitator: return Input.GetKeyDown(KeyCode.F);
+                case Cmd.Start: return Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
             }
             return false;
 #elif ENABLE_INPUT_SYSTEM
@@ -76,11 +80,36 @@ namespace MM806.Runtime
                 case Cmd.ToggleScore: return k != null && k.sKey.wasPressedThisFrame;
                 case Cmd.TurnLeft: return k != null && (k.qKey.wasPressedThisFrame || k.leftArrowKey.wasPressedThisFrame);
                 case Cmd.TurnRight: return k != null && (k.eKey.wasPressedThisFrame || k.rightArrowKey.wasPressedThisFrame);
+                case Cmd.Facilitator: return k != null && k.fKey.wasPressedThisFrame;
+                case Cmd.Start: return k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame);
             }
             return false;
 #else
             return false;
 #endif
+        }
+
+        /// <summary>A touch that began this frame inside the top-left corner of the screen (fractions of width/height).</summary>
+        public static bool CornerTapBegan(float fraction = 0.18f)
+        {
+#if ENABLE_LEGACY_INPUT_MANAGER
+            for (int i = 0; i < Input.touchCount; i++)
+            {
+                var t = Input.GetTouch(i);
+                if (t.phase == TouchPhase.Began && InCorner(t.position, fraction)) return true;
+            }
+            return false;
+#elif ENABLE_INPUT_SYSTEM
+            var ts = Touchscreen.current;
+            return ts != null && ts.primaryTouch.press.wasPressedThisFrame && InCorner(ts.primaryTouch.position.ReadValue(), fraction);
+#else
+            return false;
+#endif
+        }
+
+        static bool InCorner(Vector2 p, float fraction)
+        {
+            return p.x < Screen.width * fraction && p.y > Screen.height * (1f - fraction);
         }
 
         /// <summary>Mouse movement while the right button is held (desktop look).</summary>

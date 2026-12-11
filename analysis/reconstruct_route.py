@@ -42,6 +42,7 @@ EVENT_TEXT = {
     "ROUTE_ERROR": "ROUTE ERROR: {value} ({obj})",
     "DOOR_OPEN": "Opened {obj}",
     "DOOR_CLOSE": "Closed {obj}",
+    "DOOR_TOUCH": "Checked closed door {obj} ({value})",
     "DOOR_INTERACT_REFUSED": "Door {obj} not usable ({value})",
     "MAP_OPEN": "Opened map",
     "MAP_CLOSE": "Closed map after {value} s ({obj})",
@@ -129,7 +130,8 @@ def draw(rows, layout, metrics, png_path: Path):
         seen_at[n["id"]] = offset + 1
         ax.text(n["x"] + 0.25, n["z"] - 0.3 - 0.4 * offset, f"E{k}", fontsize=7, color=TEXT_PRIMARY,
                 fontweight="bold", va="top", zorder=9)
-        what = "entered fire-side branch" if r["value"] == "wrong_branch" else "tried to pass the fire"
+        what = ("tried to pass the fire" if r["value"] != "wrong_branch"
+                else "entered dead end" if "dead_end" in r["object_id"] else "entered fire-side branch")
         legend_lines.append(f"E{k}  {float(r['t_alarm_s']):.1f}s  {what} ({r['object_id']})")
     if legend_lines:
         ax.text(12.8, -5.2, "Route errors\n" + "\n".join(legend_lines), fontsize=6.5, color=TEXT_PRIMARY,

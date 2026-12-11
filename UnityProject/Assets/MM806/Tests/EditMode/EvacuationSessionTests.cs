@@ -34,9 +34,13 @@ namespace MM806.Tests
         public void LayoutIsValid()
         {
             var layout = LoadLayout();
-            Assert.AreEqual("house01_fire_living", layout.scenario_id);
+            Assert.AreEqual("house02_two_junctions", layout.scenario_id);
             Assert.IsNotNull(layout.EdgeBetween("N05", "N07"));
             Assert.IsTrue(layout.EdgeBetween("N05", "N07").blocked, "front door route must be blocked by fire");
+            CollectionAssert.AreEquivalent(new[] { "N03", "N08" }, layout.decision_nodes, "two junctions: hallway (J1) and kitchen (J2)");
+            Assert.IsTrue(layout.Door("D_KL").hot, "kitchen door to the burning living room must feel hot");
+            Assert.IsFalse(layout.Door("D_MUD").hot, "the correct mudroom door must feel cool");
+            Assert.AreEqual("laundry_dead_end", layout.WrongBranchZone("N15"));
         }
 
         [TestCaseSource("FixtureFiles")]

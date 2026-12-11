@@ -133,10 +133,11 @@ namespace MM806.Runtime
                 var floor = Box(h.root, "Floor_" + r.name, new Vector3((r.x1 + r.x2) / 2, 0.01f, (r.z1 + r.z2) / 2),
                     new Vector3(r.x2 - r.x1, 0.02f, r.z2 - r.z1), new Color(r.r, r.g, r.b), lib);
                 if (cat == null) continue;
-                bool tiled = r.name == "Kitchen" || r.name == "Bathroom";
+                bool tiled = r.name == "Kitchen" || r.name == "Bathroom" || r.name == "Mudroom" || r.name == "Laundry";
                 Tex(floor, tiled ? cat.floorTile : cat.floorWood, (r.x2 - r.x1) / (tiled ? 1.2f : 2f), (r.z2 - r.z1) / (tiled ? 1.2f : 2f));
             }
-            Box(h.root, "Ceiling", new Vector3(6f, H + 0.05f, 4.5f), new Vector3(12.2f, 0.1f, 9.2f), new Color(0.93f, 0.93f, 0.9f), lib);
+            var ceiling = Box(h.root, "Ceiling", new Vector3(6f, H + 0.05f, 4.5f), new Vector3(12.2f, 0.1f, 9.2f), new Color(0.93f, 0.93f, 0.9f), lib);
+            if (cat != null && cat.wallInterior != null) Tex(ceiling, cat.wallInterior, 12.2f / 2.5f, 9.2f / 2.5f);
             Box(h.root, "Roof", new Vector3(6f, H + 0.25f, 4.5f), new Vector3(12.8f, 0.3f, 9.8f), new Color(0.35f, 0.2f, 0.18f), lib);
 
             foreach (var w in layout.walls)
@@ -194,21 +195,28 @@ namespace MM806.Runtime
             if (!Place(cat, furniture, "ClassicNightstand_01", 10.6f, 5.35f, 0f, 0.7f))
                 Box(furniture, "Nightstand", new Vector3(11.6f, 0.3f, 5.4f), new Vector3(0.5f, 0.6f, 0.5f), new Color(0.5f, 0.35f, 0.2f), lib);
             Place(cat, furniture, "drawer_cabinet", 8.4f, 5.35f, 0f, 1.6f);
-            var counter = Box(furniture, "KitchenCounter", new Vector3(0.4f, 0.45f, 7.5f), new Vector3(0.7f, 0.9f, 2.0f), new Color(0.75f, 0.75f, 0.72f), lib);
-            if (cat != null) Tex(counter, cat.floorTile, 0.6f, 1.6f);
-            if (!Place(cat, furniture, "electric_stove", 0.38f, 6.05f, 90f, 0.86f))
-                Box(furniture, "Stove", new Vector3(0.38f, 0.43f, 6.05f), new Vector3(0.6f, 0.86f, 0.55f), new Color(0.85f, 0.85f, 0.85f), lib);
-            Place(cat, furniture, "vintage_microwave", 0.45f, 7.9f, 90f, 0.35f, 0.9f);
-            if (!Place(cat, furniture, "dining_table", 3.3f, 5.85f, 0f, 0.8f))
-                Box(furniture, "KitchenTable", new Vector3(3.2f, 0.38f, 6.0f), new Vector3(1.2f, 0.06f, 0.8f), new Color(0.6f, 0.45f, 0.3f), lib);
-            Place(cat, furniture, "dining_chair_02", 2.9f, 6.75f, 180f, 0.95f);
-            Place(cat, furniture, "dining_chair_02", 3.8f, 6.75f, 180f, 0.95f);
-            Place(cat, furniture, "korean_fire_extinguisher_01", 0.3f, 8.55f, 90f, 0.6f);
+            // kitchen (x 0-5, z 5-7.4): counter and stove on the west wall, a tall pantry beside the hallway opening
+            // hides the three junction doors from the hallway (J1), so the choice is made in the kitchen (J2)
+            var counterBody = Box(furniture, "KitchenCounter", new Vector3(0.4f, 0.43f, 6.55f), new Vector3(0.65f, 0.86f, 1.3f), new Color(0.86f, 0.85f, 0.8f), lib);
+            Box(furniture, "CounterTop", new Vector3(0.4f, 0.885f, 6.55f), new Vector3(0.7f, 0.05f, 1.34f), new Color(0.25f, 0.25f, 0.27f), lib, false);
+            if (cat != null && cat.floorWood != null) Tex(counterBody, cat.floorWood, 0.5f, 0.6f);
+            if (!Place(cat, furniture, "electric_stove", 0.38f, 5.55f, 90f, 0.86f))
+                Box(furniture, "Stove", new Vector3(0.38f, 0.43f, 5.55f), new Vector3(0.6f, 0.86f, 0.55f), new Color(0.85f, 0.85f, 0.85f), lib);
+            Place(cat, furniture, "vintage_microwave", 0.45f, 6.85f, 90f, 0.35f, 0.91f);
+            Box(furniture, "Pantry", new Vector3(4.62f, 1.05f, 5.62f), new Vector3(0.6f, 2.1f, 1.1f), new Color(0.82f, 0.8f, 0.74f), lib);
+            Box(furniture, "Fridge", new Vector3(4.62f, 0.9f, 7.0f), new Vector3(0.65f, 1.8f, 0.6f), new Color(0.93f, 0.93f, 0.94f), lib);
+            // mudroom (x 0-2.55, z 7.4-9): bench, coats and the extinguisher by the back door
+            Box(furniture, "MudroomBench", new Vector3(2.2f, 0.22f, 8.2f), new Vector3(0.45f, 0.44f, 1.1f), new Color(0.5f, 0.36f, 0.22f), lib);
+            Place(cat, furniture, "korean_fire_extinguisher_01", 0.25f, 8.6f, 90f, 0.6f);
+            // laundry (x 2.55-5, z 7.4-9): dead end with no outside door
+            Box(furniture, "Washer", new Vector3(4.6f, 0.45f, 8.55f), new Vector3(0.62f, 0.9f, 0.62f), new Color(0.95f, 0.95f, 0.96f), lib);
+            Box(furniture, "Dryer", new Vector3(3.95f, 0.45f, 8.55f), new Vector3(0.62f, 0.9f, 0.62f), new Color(0.95f, 0.95f, 0.96f), lib);
+            Box(furniture, "LaundryShelf", new Vector3(2.85f, 1.2f, 8.2f), new Vector3(0.3f, 0.05f, 1.0f), new Color(0.6f, 0.45f, 0.3f), lib, false);
             if (!Place(cat, furniture, "sofa_02", 2.6f, 1.9f, 0f, 0.72f))
                 Box(furniture, "Sofa", new Vector3(2.6f, 0.4f, 1.9f), new Vector3(2.0f, 0.8f, 0.9f), new Color(0.3f, 0.15f, 0.1f), lib);
             Place(cat, furniture, "coffee_table_round_01", 2.0f, 3.1f, 0f, 0.45f);
-            if (Place(cat, furniture, "small_wooden_table_01", 2.6f, 4.62f, 180f, 0.53f))
-                Place(cat, furniture, "Television_01", 2.6f, 4.62f, 180f, 0.42f, 0.53f);
+            if (Place(cat, furniture, "small_wooden_table_01", 3.7f, 4.62f, 180f, 0.53f))
+                Place(cat, furniture, "Television_01", 3.7f, 4.62f, 180f, 0.42f, 0.53f);
             else
                 Box(furniture, "TVStand", new Vector3(0.35f, 0.3f, 3.2f), new Vector3(0.5f, 0.6f, 1.6f), new Color(0.2f, 0.2f, 0.22f), lib);
             Place(cat, furniture, "wooden_bookshelf_worn", 0.36f, 3.4f, 90f, 2.0f);

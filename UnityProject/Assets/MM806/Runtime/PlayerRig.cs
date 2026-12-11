@@ -1,9 +1,12 @@
 // Seated / stand-in-place viewpoint. Desktop: right-mouse look, Q/E snap turn.
-// Phone: gyroscope head tracking with side-by-side stereo cameras for a Cardboard-style viewer.
-// The built-in stereo has no lens-distortion correction; when the target headset is confirmed,
-// the Google Cardboard XR plugin can replace it without touching the scene logic (see README).
+// Phone: gyroscope head tracking with two eye cameras for a Cardboard-style viewer. In stereo the
+// eyes render to textures that StereoCompositor draws as two pre-distorted circular lenses
+// (desktop V uses the same path). Stereo lens keys: , . separation, ; ' distortion, 0 reset.
 using System.Collections;
 using UnityEngine;
+#if !ENABLE_LEGACY_INPUT_MANAGER && ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 
 namespace MM806.Runtime
 {
@@ -14,11 +17,20 @@ namespace MM806.Runtime
         public float fadeSeconds = 0.18f;
         public bool faceTravelDirection = true;
         public float gyroRollFixDeg = 0f;   // device check item: set if the horizon is rotated on the phone
+        public float stereoFov = 85f;       // vertical field of view of each eye texture
+        public float monoFov = 70f;
+        public float separationStep = 0.005f;   // fraction of screen width per key press
+        public float distortionStep = 0.02f;    // k1 change per key press (k2 follows)
 
         public Transform Head { get; private set; }
         public bool Stereo { get; private set; }
+        /// <summary>The camera that defines the current view: mono, or the left eye in stereo.</summary>
+        public Camera ActiveCamera { get { return Stereo ? left : mono; } }
+        /// <summary>Lens compositor (separation / distortion controls).</summary>
+        public StereoCompositor Lens { get { return lens; } }
 
         Camera mono, left, right;
+        StereoCompositor lens;
         float yaw, pitch;                  // desktop look
         Renderer fade;
         Quaternion gyroRecenter = Quaternion.identity;
@@ -30,10 +42,13 @@ namespace MM806.Runtime
             Head.SetParent(transform, false);
             Head.localPosition = new Vector3(0, eyeHeight, 0);
 
-            mono = MakeCamera("MonoCamera", Vector3.zero, new Rect(0, 0, 1, 1));
-            left = MakeCamera("LeftEye", new Vector3(-ipd / 2, 0, 0), new Rect(0, 0, 0.5f, 1));
-            right = MakeCamera("RightEye", new Vector3(ipd / 2, 0, 0), new Rect(0.5f, 0, 0.5f, 1));
+            mono = MakeCamera("MonoCamera", Vector3.zero);
+            left = MakeCamera("LeftEye", new Vector3(-ipd / 2, 0, 0));
+            right = MakeCamera("RightEye", new Vector3(ipd / 2, 0, 0));
+            left.depth = right.depth = -10f;   // eye textures render before the lens compositor
+            left.allowHDR = right.allowHDR = false;
             mono.gameObject.AddComponent<AudioListener>();
+            lens = StereoCompositor.Create(left, right);
 
             var f = MaterialLibrary.CreateQuad();
             f.name = "Fade";
@@ -58,13 +73,15 @@ namespace MM806.Runtime
             }
         }
 
-        Camera MakeCamera(string name, Vector3 offset, Rect rect)
+        Camera MakeCamera(string name, Vector3 offset)
         {
             var go = new GameObject(name);
             go.transform.SetParent(Head, false);
             go.transform.localPosition = offset;
             var c = go.AddComponent<Camera>();
-            c.rect = rect;
+            c.rect = new Rect(0, 0, 1, 1);
+            c.cullingMask &= ~StereoCompositor.CullMask;
+            c.enabled = false;
             c.nearClipPlane = 0.05f;
             c.farClipPlane = 120f;
             c.clearFlags = CameraClearFlags.Skybox;
@@ -74,11 +91,25 @@ namespace MM806.Runtime
         public void SetStereo(bool on)
         {
             Stereo = on;
-            mono.enabled = !on;
-            left.enabled = on;
-            right.enabled = on;
-            left.fieldOfView = right.fieldOfView = 85f;
-            mono.fieldOfView = 70f;
+            left.fieldOfView = right.fieldOfView = stereoFov;
+            mono.fieldOfView = monoFov;
+            if (on)
+            {
+                lens.SetActive(true);          // assigns the eye textures before the eyes render
+                left.enabled = right.enabled = true;
+                mono.enabled = false;
+            }
+            else
+            {
+                mono.enabled = true;
+                left.enabled = right.enabled = false;
+                lens.SetActive(false);
+            }
+        }
+
+        void OnDestroy()
+        {
+            if (lens != null) Destroy(lens.gameObject);
         }
 
         public void ToggleStereo() { SetStereo(!Stereo); }
@@ -166,7 +197,27 @@ namespace MM806.Runtime
             if (InputAdapter.Down(Cmd.TurnRight)) transform.Rotate(0, 30f, 0);
             if (InputAdapter.Down(Cmd.Recenter)) Recenter();
             if (InputAdapter.Down(Cmd.ToggleStereo)) ToggleStereo();
+            if (Stereo) LensKeys();
             ApplyHead();
+        }
+
+        void LensKeys()
+        {
+#if ENABLE_LEGACY_INPUT_MANAGER
+            if (Input.GetKeyDown(KeyCode.Comma)) lens.AdjustSeparation(-separationStep);
+            if (Input.GetKeyDown(KeyCode.Period)) lens.AdjustSeparation(separationStep);
+            if (Input.GetKeyDown(KeyCode.Semicolon)) lens.AdjustDistortion(-distortionStep);
+            if (Input.GetKeyDown(KeyCode.Quote)) lens.AdjustDistortion(distortionStep);
+            if (Input.GetKeyDown(KeyCode.Alpha0) || Input.GetKeyDown(KeyCode.Keypad0)) lens.ResetLens();
+#elif ENABLE_INPUT_SYSTEM
+            var k = Keyboard.current;
+            if (k == null) return;
+            if (k.commaKey.wasPressedThisFrame) lens.AdjustSeparation(-separationStep);
+            if (k.periodKey.wasPressedThisFrame) lens.AdjustSeparation(separationStep);
+            if (k.semicolonKey.wasPressedThisFrame) lens.AdjustDistortion(-distortionStep);
+            if (k.quoteKey.wasPressedThisFrame) lens.AdjustDistortion(distortionStep);
+            if (k.digit0Key.wasPressedThisFrame || k.numpad0Key.wasPressedThisFrame) lens.ResetLens();
+#endif
         }
     }
 }

@@ -28,12 +28,21 @@ namespace MM806.Runtime
             var gaze = game.Rig.GetComponent<GazeInteractor>();
             if (gaze != null) gaze.enabled = false;
             repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
-            shots = Path.Combine(repo, "docs", "screenshots");
+            shots = Path.Combine(repo, "docs", "screenshots", "final");
             dataOut = Path.Combine(repo, "data", "unity_playmode");
             Directory.CreateDirectory(shots);
             Directory.CreateDirectory(dataOut);
             yield return new WaitForSecondsRealtime(1.5f);
-            yield return Shot("01_briefing");
+            yield return Shot("01_briefing_participant");
+            game.AutomationShowFacilitator(true);
+            yield return Wait(0.3f);
+            yield return Shot("01a_briefing_facilitator");
+            game.AutomationShowFacilitator(false);
+            game.Rig.SetStereo(true);
+            yield return Wait(0.5f);
+            yield return Shot("stereo_01_briefing");
+            game.Rig.SetStereo(false);
+            yield return Wait(0.3f);
 
             yield return Round1MapCorrectRoute();
             yield return Restart();
@@ -49,12 +58,20 @@ namespace MM806.Runtime
                 File.Copy(p, dst, true);
                 var frames = p.Replace(".csv", "_frames.csv");
                 if (File.Exists(frames)) File.Copy(frames, Path.Combine(dataOut, Path.GetFileName(frames)), true);
+                var trace = p.Replace(".csv", "_trace.csv");
+                if (File.Exists(trace)) File.Copy(trace, Path.Combine(dataOut, Path.GetFileName(trace)), true);
             }
             report.Add("logs copied to " + dataOut);
             File.WriteAllLines(Path.Combine(dataOut, "walkthrough_report.txt"), report.ToArray());
             Debug.Log("[MM806][WALKTHROUGH] done\n" + string.Join("\n", report.ToArray()));
             yield return new WaitForSecondsRealtime(0.5f);
             UnityEditor.EditorApplication.isPlaying = false;
+            if (UnityEditor.SessionState.GetBool("MM806_ExitAfterWalkthrough", false))
+            {
+                UnityEditor.SessionState.SetBool("MM806_ExitAfterWalkthrough", false);
+                bool failed = report.Exists(l => l.Contains("FAIL") || l.Contains("ERROR"));
+                UnityEditor.EditorApplication.delayCall += () => UnityEditor.EditorApplication.Exit(failed ? 1 : 0);
+            }
         }
 
         IEnumerator Shot(string name)
@@ -76,6 +93,19 @@ namespace MM806.Runtime
 
         IEnumerator Move(string node, float after = 0.9f) { yield return Gaze(game.House.markers[node], after); }
         IEnumerator Door(string id, float after = 0.9f) { yield return Gaze(game.House.doors[id], after); }
+
+        /// <summary>Gaze resting on a door before the dwell completes ("touching" it).</summary>
+        IEnumerator Touch(string id, float after = 0.8f)
+        {
+            var d = game.House.doors[id];
+            if (d.onHighlight != null) { d.onHighlight(true); d.onHighlight(false); }
+            yield return new WaitForSecondsRealtime(after);
+        }
+
+        void LookAt(float x, float z)
+        {
+            game.Rig.FaceYaw(Quaternion.LookRotation(new Vector3(x, 0, z) - game.Rig.transform.position).eulerAngles.y);
+        }
 
         IEnumerator LookAround()
         {
@@ -126,7 +156,22 @@ namespace MM806.Runtime
             yield return Gaze(game.MapButton, 1.2f);
             yield return Shot("05_map_during_evacuation");
             yield return Gaze(game.MapButton);
-            yield return Move("N08");
+            LookAt(2.6f, 6.3f);
+            yield return Wait(0.3f);
+            yield return Shot("04a_J1_view_into_kitchen");
+            yield return Move("N08", 1.2f);
+            LookAt(2.0f, 9.0f);
+            yield return Wait(0.3f);
+            yield return Shot("04c_J2_kitchen_doors");
+            game.Rig.SetStereo(true);
+            yield return Wait(0.5f);
+            yield return Shot("stereo_04c_J2_kitchen_doors");
+            game.Rig.SetStereo(false);
+            yield return Touch("D_MUD");
+            yield return Shot("04d_touch_cool_door");
+            yield return Move("N09");                       // refused: mudroom door closed
+            yield return Door("D_MUD");
+            yield return Move("N09");
             yield return Move("N10");                       // refused: back door closed
             yield return Door("D_BACK");
             yield return Shot("06_back_door_open");
@@ -142,7 +187,7 @@ namespace MM806.Runtime
 
         IEnumerator Round2NoMapWrongBranch()
         {
-            report.Add("Round 2: no-map condition, fire side first, then back door");
+            report.Add("Round 2: no-map condition, fire side first, laundry dead end, then back door");
             game.AutomationBegin(EvacuationSession.ConditionNoMap);
             var log = game.LastLogPath;
             yield return Tutorial(false);
@@ -163,6 +208,15 @@ namespace MM806.Runtime
             yield return Move("N04");
             yield return Move("N03");
             yield return Move("N08");
+            LookAt(1.95f, 5.0f);
+            yield return Touch("D_KL");                     // hot door: warning, never an error
+            yield return Shot("12a_touch_hot_door");
+            yield return Door("D_LAUNDRY");
+            yield return Move("N15", 1.2f);                 // dead end -> route error
+            yield return Shot("12b_laundry_dead_end");
+            yield return Move("N08");
+            yield return Door("D_MUD");
+            yield return Move("N09");
             yield return Door("D_BACK");
             yield return Move("N10");
             yield return Move("N11");
@@ -170,7 +224,7 @@ namespace MM806.Runtime
             yield return Move("N13");
             yield return Move("N14", 1.5f);
             yield return Shot("12_feedback_arrived_with_errors");
-            Finish(log, "arrived", 2);
+            Finish(log, "arrived", 3);
         }
 
         IEnumerator Round3Quit()

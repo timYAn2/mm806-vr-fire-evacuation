@@ -1,0 +1,134 @@
+{
+  "name": "F07_laundry_then_mudroom_map",
+  "description": "Map condition. At J2 the participant opens the map for 3 s, then tries the laundry dead end (1 wrong branch), returns, tries to walk through the still-closed mudroom door (refused), opens it and exits by the back door.",
+  "condition": "map",
+  "time_limit_s": 150.0,
+  "actions": [
+    {
+      "t": 1.0,
+      "type": "tutorial_step",
+      "arg": "ready"
+    },
+    {
+      "t": 2.0,
+      "type": "alarm",
+      "arg": ""
+    },
+    {
+      "t": 4.0,
+      "type": "teleport",
+      "arg": "N02"
+    },
+    {
+      "t": 5.0,
+      "type": "door",
+      "arg": "D_BED"
+    },
+    {
+      "t": 7.0,
+      "type": "teleport",
+      "arg": "N03"
+    },
+    {
+      "t": 9.0,
+      "type": "teleport",
+      "arg": "N08"
+    },
+    {
+      "t": 10.0,
+      "type": "map_open",
+      "arg": ""
+    },
+    {
+      "t": 13.0,
+      "type": "map_close",
+      "arg": ""
+    },
+    {
+      "t": 14.0,
+      "type": "door",
+      "arg": "D_LAUNDRY"
+    },
+    {
+      "t": 15.5,
+      "type": "teleport",
+      "arg": "N15"
+    },
+    {
+      "t": 17.5,
+      "type": "teleport",
+      "arg": "N08"
+    },
+    {
+      "t": 18.5,
+      "type": "teleport",
+      "arg": "N09"
+    },
+    {
+      "t": 19.5,
+      "type": "door",
+      "arg": "D_MUD"
+    },
+    {
+      "t": 21.0,
+      "type": "teleport",
+      "arg": "N09"
+    },
+    {
+      "t": 22.0,
+      "type": "door",
+      "arg": "D_BACK"
+    },
+    {
+      "t": 23.5,
+      "type": "teleport",
+      "arg": "N10"
+    },
+    {
+      "t": 25.0,
+      "type": "teleport",
+      "arg": "N11"
+    },
+    {
+      "t": 26.5,
+      "type": "teleport",
+      "arg": "N12"
+    },
+    {
+      "t": 28.0,
+      "type": "teleport",
+      "arg": "N13"
+    },
+    {
+      "t": 29.5,
+      "type": "teleport",
+      "arg": "N14"
+    }
+  ],
+  "expected": {
+    "end_reason": "arrived",
+    "route_errors": 1,
+    "wrong_branch_entries": 1,
+    "blocked_attempts": 0,
+    "evac_path": [
+      "N02",
+      "N03",
+      "N08",
+      "N15",
+      "N08",
+      "N09",
+      "N10",
+      "N11",
+      "N12",
+      "N13",
+      "N14"
+    ],
+    "duration_alarm_s": 27.5,
+    "map_opens_evac": 1,
+    "map_open_time_evac_s": 3.0,
+    "refused_door_closed": 1,
+    "refused_not_adjacent": 0,
+    "refused_tutorial_area": 0,
+    "refused_blocked": 0
+  }
+}

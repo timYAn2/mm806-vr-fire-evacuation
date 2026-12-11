@@ -16,6 +16,7 @@ namespace MM806.Runtime
         public Material particleAdditive; // flames, sparks
         public Material overlay;          // UI panels, buttons, reticle, fade (MM806/OverlayColor, drawn on top)
         public Material overlayText;      // TextMesh labels (MM806/OverlayText, drawn after overlay)
+        public Material lensComposite;    // keeps MM806/LensComposite in player builds (two-lens stereo view)
 
         public static MaterialLibrary Instance { get; private set; }
         static Material sharedText;
@@ -227,8 +228,8 @@ namespace MM806.Runtime
             }
             // draw text after the translucent panels it sits on (equal-distance transparent sorting is otherwise arbitrary)
             go.GetComponent<MeshRenderer>().sortingOrder = 100;
-            tm.fontSize = 64;
-            tm.characterSize = height / 6.4f; // ~line height in metres
+            tm.fontSize = 128;               // large glyphs, small character size: crisp text in the headset
+            tm.characterSize = height / 12.8f; // ~line height in metres
             tm.anchor = anchor;
             tm.alignment = align;
             tm.color = color;

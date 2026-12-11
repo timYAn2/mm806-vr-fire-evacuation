@@ -26,7 +26,7 @@ namespace MM806.Runtime
 
         [Header("Display")]
         public bool showTimer = true;
-        public bool showScoreToParticipant = true;   // demo default; set false for study sessions
+        public bool showScoreToParticipant = false;  // Study mode default; the facilitator panel switches to Demo mode
         public bool recordFrameTimes = true;
         [Tooltip("Session id prefix. Automated runs use AUTO-S so they can never be mistaken for participant sessions.")]
         public string sessionIdPrefix = "S";
@@ -43,8 +43,13 @@ namespace MM806.Runtime
         MapPanel map;
         BeltFollower belt;
         Button3D mapButton, exitButton;
-        Transform briefingPanel, feedbackPanel, readyPanel;
-        TextMesh briefingStatus, feedbackTitle, feedbackBody;
+        Transform briefingPanel, feedbackPanel, readyPanel, waitPanel;
+        TextMesh briefingStatus, feedbackTitle, feedbackBody, waitBody;
+        Button3D startButton, modeButton;
+        string pendingCondition;
+        bool facilitatorVisible;
+        int cornerTaps;
+        float lastCornerTap;
 
         UiState state;
         EvacuationSession session;
@@ -61,6 +66,11 @@ namespace MM806.Runtime
         Vector3 mapAnchorPos;
         bool mapPractice;
 
+        readonly List<float> traceT = new List<float>(), traceX = new List<float>(), traceZ = new List<float>(), traceYaw = new List<float>();
+        readonly List<string> tracePhase = new List<string>(), traceNode = new List<string>();
+        double nextTraceAt;
+        const double TraceInterval = 0.2;   // 5 Hz position trace
+
         readonly List<float> frameMs = new List<float>();
         readonly List<double> frameT = new List<double>();
         readonly List<string> frameNode = new List<string>();
@@ -75,13 +85,14 @@ namespace MM806.Runtime
         public Button3D MapButton { get { return mapButton; } }
         public Button3D ExitButton { get { return exitButton; } }
         public Button3D ReadyButton { get; private set; }
-        public Button3D CloseMapButton { get { return map.closeButton; } }
+        public Button3D CloseMapButton { get { return mapButton; } }   // the belt button is the only close control
         public string TutorialStepNow { get { return state == UiState.Tutorial ? CurrentStep : ""; } }
         public bool InEvacuation { get { return state == UiState.Evacuation; } }
         public bool ShowingFeedback { get { return state == UiState.Feedback && feedbackShowAt < 0; } }
         public bool InBriefing { get { return state == UiState.Briefing; } }
         public void AutomationBegin(string condition) { BeginSession(condition); }
         public void AutomationRestart() { GoBriefing(); }
+        public void AutomationShowFacilitator(bool on) { if (state == UiState.Briefing) ShowFacilitator(on); }
 
         double T() { return Time.unscaledTimeAsDouble - t0; }
 
@@ -95,6 +106,11 @@ namespace MM806.Runtime
             layout = JsonUtility.FromJson<HouseLayout>(asset.text);
             layout.Validate();
             if (timeLimitS <= 0) timeLimitS = layout.default_time_limit_s;
+            if (Application.isMobilePlatform)
+            {
+                Application.targetFrameRate = 60;   // iOS/Android cap at 30 fps unless asked
+                QualitySettings.vSyncCount = 0;
+            }
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.42f, 0.42f, 0.45f);
@@ -111,6 +127,7 @@ namespace MM806.Runtime
 
             rig = new GameObject("PlayerRig").AddComponent<PlayerRig>();
             rig.Build(lib);
+            hazards.viewer = rig.Head;
             hud = rig.gameObject.AddComponent<Hud>();
             hud.Build(rig.Head);
             gaze = rig.gameObject.AddComponent<GazeInteractor>();
@@ -142,12 +159,15 @@ namespace MM806.Runtime
             {
                 var id = kv.Key;
                 kv.Value.onActivate = () => OnDoorGaze(id);
+                var highlight = kv.Value.onHighlight;
+                kv.Value.onHighlight = h => { if (highlight != null) highlight(h); if (h) OnDoorTouch(id); };
             }
             foreach (var kv in house.markers)
             {
                 var id = kv.Key;
                 kv.Value.onActivate = () => OnMarkerGaze(id);
             }
+            WarmUp();
             GoBriefing();
 #if UNITY_EDITOR
             if (UnityEditor.SessionState.GetBool("MM806_Walkthrough", false))
@@ -181,11 +201,21 @@ namespace MM806.Runtime
 
         void BuildBriefingPanel()
         {
+            // participant view: neutral, never names the condition
+            TextMesh waitTitle;
+            waitPanel = Panel("WaitPanel", new Vector2(1.3f, 0.62f), out waitTitle, out waitBody, "Residential Fire Evacuation Training");
+            startButton = Button3D.Create(waitPanel, "Start", "START", new Vector3(0, -0.2f, -0.01f), new Vector2(0.4f, 0.12f), new Color(0.15f, 0.45f, 0.25f, 0.95f), lib);
+            startButton.hint = "Keep looking to begin";
+            startButton.onActivate = () => { if (state == UiState.Briefing && pendingCondition != null) BeginSession(pendingCondition); };
+
+            // facilitator view: F key, or triple-tap the top-left corner of the phone screen
             TextMesh title;
-            briefingPanel = Panel("BriefingPanel", new Vector2(1.5f, 1.0f), out title, out briefingStatus, "Residential Fire Evacuation Training");
+            briefingPanel = Panel("FacilitatorPanel", new Vector2(1.5f, 1.0f), out title, out briefingStatus, "Facilitator setup");
             var c = new Color(0.15f, 0.35f, 0.55f, 0.95f);
-            Button3D.Create(briefingPanel, "CondMap", "Condition A: map available", new Vector3(-0.36f, -0.12f, -0.01f), new Vector2(0.66f, 0.12f), c, lib).onActivate = () => BeginSession(EvacuationSession.ConditionMap);
-            Button3D.Create(briefingPanel, "CondNoMap", "Condition B: no map", new Vector3(0.36f, -0.12f, -0.01f), new Vector2(0.66f, 0.12f), c, lib).onActivate = () => BeginSession(EvacuationSession.ConditionNoMap);
+            Button3D.Create(briefingPanel, "CondMap", "A: map available", new Vector3(-0.36f, -0.12f, -0.01f), new Vector2(0.66f, 0.12f), c, lib).onActivate = () => SelectCondition(EvacuationSession.ConditionMap);
+            Button3D.Create(briefingPanel, "CondNoMap", "B: no map", new Vector3(0.36f, -0.12f, -0.01f), new Vector2(0.66f, 0.12f), c, lib).onActivate = () => SelectCondition(EvacuationSession.ConditionNoMap);
+            modeButton = Button3D.Create(briefingPanel, "Mode", "Mode: Study", new Vector3(0.45f, 0.33f, -0.01f), new Vector2(0.44f, 0.09f), new Color(0.3f, 0.3f, 0.36f, 0.95f), lib);
+            modeButton.onActivate = ToggleMode;
             var g = new Color(0.25f, 0.25f, 0.3f, 0.95f);
             Button3D.Create(briefingPanel, "VolDown", "Volume -", new Vector3(-0.54f, -0.36f, -0.01f), new Vector2(0.3f, 0.1f), g, lib).onActivate = () => ChangeVolume(-0.1f);
             Button3D.Create(briefingPanel, "VolUp", "Volume +", new Vector3(-0.2f, -0.36f, -0.01f), new Vector2(0.3f, 0.1f), g, lib).onActivate = () => ChangeVolume(0.1f);
@@ -236,19 +266,49 @@ namespace MM806.Runtime
             feedbackPanel.gameObject.SetActive(false);
             readyPanel.gameObject.SetActive(false);
             belt.gameObject.SetActive(false);
-            briefingPanel.gameObject.SetActive(true);
-            PlaceInFront(briefingPanel, 1.7f, -0.1f);
+            pendingCondition = null;
+            ShowFacilitator(false);
             RefreshInteractables();
             UpdateBriefingText();
-            hud.SetMessage("Facilitator: choose the condition (gaze, or key 1 / 2)");
+            hud.SetMessage("");
+        }
+
+        void ShowFacilitator(bool on)
+        {
+            facilitatorVisible = on;
+            briefingPanel.gameObject.SetActive(on);
+            waitPanel.gameObject.SetActive(!on);
+            if (on) PlaceInFront(briefingPanel, 1.7f, -0.1f);
+            else PlaceInFront(waitPanel, 1.7f, -0.05f);
+            startButton.gameObject.SetActive(pendingCondition != null);
+            waitBody.text = pendingCondition == null
+                ? "Sit comfortably and look around.\nThe facilitator will start the session."
+                : "Put on the headset and sit comfortably.\nWhen you are ready, look at START.";
+            UpdateBriefingText();
+        }
+
+        /// <summary>Facilitator picks the condition; the participant only sees a neutral START panel.</summary>
+        void SelectCondition(string condition)
+        {
+            if (state != UiState.Briefing) return;
+            pendingCondition = condition;
+            ShowFacilitator(false);
+        }
+
+        void ToggleMode()
+        {
+            showScoreToParticipant = !showScoreToParticipant;
+            UpdateBriefingText();
         }
 
         void UpdateBriefingText()
         {
             if (briefingStatus == null) return;
+            if (modeButton != null) modeButton.SetText(showScoreToParticipant ? "Mode: Demo" : "Mode: Study");
             briefingStatus.text = string.Format(CultureInfo.InvariantCulture,
-                "Seated, turn your head to look around.\nTime limit: {0:0} s     Alarm volume: {1:0}%\nDevice: {2}   {3}",
-                timeLimitS, hazards.Volume * 100f, SystemInfo.deviceModel, rig.Stereo ? "stereo (headset)" : "desktop view");
+                "Time limit: {0:0} s     Alarm volume: {1:0}%\nDevice: {2}   {3}\nNext: {4}   (keys 1 / 2, F hides this panel)",
+                timeLimitS, hazards.Volume * 100f, SystemInfo.deviceModel, rig.Stereo ? "stereo (headset)" : "desktop view",
+                pendingCondition == null ? "not chosen" : pendingCondition);
         }
 
         void BeginSession(string condition)
@@ -268,6 +328,10 @@ namespace MM806.Runtime
             Debug.Log("[MM806] Session " + id + " (" + condition + ") logging to " + lastLogPath);
 
             briefingPanel.gameObject.SetActive(false);
+            waitPanel.gameObject.SetActive(false);
+            pendingCondition = null;
+            traceT.Clear(); traceX.Clear(); traceZ.Clear(); traceYaw.Clear(); tracePhase.Clear(); traceNode.Clear();
+            nextTraceAt = 0;
             tutorialSteps.Clear();
             tutorialSteps.AddRange(new[] { "look_around", "move", "door" });
             if (session.MapAllowed) tutorialSteps.Add("map");
@@ -310,7 +374,7 @@ namespace MM806.Runtime
                     hud.SetMessage("Look at the glowing circle on the floor and keep\nlooking (or press the button) to move there.");
                     break;
                 case "door":
-                    hud.SetMessage("Doors work the same way.\nLook at the closet door and keep looking.");
+                    hud.SetMessage("Doors work the same way. Look at the closet door:\nyou feel whether it is hot or cool. Keep looking to open it.");
                     break;
                 case "map":
                     hud.SetMessage("Look down at MAP and keep looking to open a\npractice map. Close it the same way.");
@@ -344,6 +408,7 @@ namespace MM806.Runtime
                 hud.SetMessage("");
                 state = UiState.AlarmPending;
                 alarmPendingUntil = T() + alarmDelayS;
+                hazards.PrepareAlarm();
                 RefreshInteractables();
                 return;
             }
@@ -373,6 +438,8 @@ namespace MM806.Runtime
                     if (r.Phase == "tutorial") tutorialMapOpened = true;
                     break;
                 case "ARRIVE_NODE":
+                    if (state == UiState.Evacuation && hazards.FogAt(HouseBuilder.NodePos(layout.Node(r.ToNode))) > 0.1f)
+                        hud.Toast("Thick smoke - hard to see and to breathe.", 3f);
                     if (state == UiState.Tutorial && ((CurrentStep == "move" && r.ToNode == TutorialTargetNode()) ||
                                                       (CurrentStep == "return" && r.ToNode == layout.start_node)))
                         pendingStepComplete = true;
@@ -409,6 +476,7 @@ namespace MM806.Runtime
             belt.gameObject.SetActive(false);
             readyPanel.gameObject.SetActive(false);
             WriteFrameTimes();
+            WriteTrace();
             var s = session;
             CloseLogger();
             RefreshInteractables();
@@ -416,7 +484,7 @@ namespace MM806.Runtime
             switch (reason)
             {
                 case EndReason.Arrived: feedbackTitle.text = "You reached the assembly point"; break;
-                case EndReason.Timeout: feedbackTitle.text = "Time is up"; break;
+                case EndReason.Timeout: feedbackTitle.text = "Time is up - in a real fire, get out at once and call 911"; break;
                 default: feedbackTitle.text = "Session stopped"; break;
             }
             feedbackTitle.color = reason == EndReason.Arrived ? new Color(0.5f, 1f, 0.55f) : new Color(1f, 0.75f, 0.4f);
@@ -431,6 +499,7 @@ namespace MM806.Runtime
             if (s == null) return;
             var sb = new StringBuilder();
             sb.AppendFormat(CultureInfo.InvariantCulture, "Time since alarm: {0:0.0} s (limit {1:0} s)\n", s.DurationSinceAlarm, s.TimeLimitS);
+            sb.Append("Remember: feel a door before opening it, use the exit away\nfrom the fire, close doors behind you, never go back inside.\n");
             if (showScoreToParticipant)
             {
                 sb.AppendFormat("Route errors: {0}  (entered fire side {1}, tried to pass fire {2})\n", s.RouteErrors, s.WrongBranchEntries, s.BlockedAttempts);
@@ -440,7 +509,7 @@ namespace MM806.Runtime
                 sb.Append("Path: ").Append(Wrap(string.Join(" > ", labels.ToArray()), 58)).Append('\n');
                 if (perfSummary.Length > 0) sb.Append(perfSummary).Append('\n');
             }
-            sb.Append("Log: ").Append(Path.GetFileName(lastLogPath)).Append("\n(R or Restart for the next round, S shows/hides details)");
+            if (showScoreToParticipant) sb.Append("Log: ").Append(Path.GetFileName(lastLogPath)).Append("\n(R or Restart for the next round, S shows/hides details)");
             feedbackBody.text = sb.ToString();
         }
 
@@ -482,8 +551,23 @@ namespace MM806.Runtime
         void OnDoorGaze(string doorId)
         {
             if (session == null || (state != UiState.Tutorial && state != UiState.Evacuation)) return;
-            if (session.ToggleDoor(doorId, T())) house.doors[doorId].SetOpen(session.IsDoorOpen(doorId));
+            if (session.ToggleDoor(doorId, T()))
+            {
+                house.doors[doorId].SetOpen(session.IsDoorOpen(doorId));
+                hazards.DoorChanged(doorId, session.IsDoorOpen(doorId));
+            }
             RefreshInteractables();
+        }
+
+        /// <summary>Gaze resting on a closed door "touches" it: hot doors warn of fire behind them. Logged, never a route error.</summary>
+        void OnDoorTouch(string doorId)
+        {
+            if (session == null || (state != UiState.Tutorial && state != UiState.Evacuation)) return;
+            if (!session.CanUseDoor(doorId) || session.IsDoorOpen(doorId)) return;
+            var d = layout.Door(doorId);
+            bool hot = d != null && d.hot && state == UiState.Evacuation;
+            session.LogRuntime("DOOR_TOUCH", doorId, hot ? "hot=1" : "hot=0", T());
+            hud.Toast(hot ? "The door feels HOT. Fire may be behind it." : "The door feels cool.", 2.5f);
         }
 
         void RequestMap(bool open)
@@ -565,8 +649,16 @@ namespace MM806.Runtime
             switch (state)
             {
                 case UiState.Briefing:
-                    if (InputAdapter.Down(Cmd.ChooseMap)) BeginSession(EvacuationSession.ConditionMap);
-                    else if (InputAdapter.Down(Cmd.ChooseNoMap)) BeginSession(EvacuationSession.ConditionNoMap);
+                    if (InputAdapter.CornerTapBegan())
+                    {
+                        cornerTaps = Time.unscaledTime - lastCornerTap < 0.6f ? cornerTaps + 1 : 1;
+                        lastCornerTap = Time.unscaledTime;
+                        if (cornerTaps >= 3) { cornerTaps = 0; ShowFacilitator(!facilitatorVisible); }
+                    }
+                    if (InputAdapter.Down(Cmd.Facilitator)) ShowFacilitator(!facilitatorVisible);
+                    if (InputAdapter.Down(Cmd.ChooseMap)) SelectCondition(EvacuationSession.ConditionMap);
+                    else if (InputAdapter.Down(Cmd.ChooseNoMap)) SelectCondition(EvacuationSession.ConditionNoMap);
+                    else if (InputAdapter.Down(Cmd.Start) && pendingCondition != null) BeginSession(pendingCondition);
                     else if (InputAdapter.Down(Cmd.TimeUp)) ChangeTimeLimit(15f);
                     else if (InputAdapter.Down(Cmd.TimeDown)) ChangeTimeLimit(-15f);
                     else if (InputAdapter.Down(Cmd.Quit)) Application.Quit();
@@ -594,7 +686,7 @@ namespace MM806.Runtime
                     session.Advance(T());
                     if (state != UiState.Evacuation) break; // timeout just ended the session
                     double remaining = Math.Max(0, session.TimeLimitS - (T() - session.AlarmTime.Value));
-                    hud.SetTimer(showTimer ? string.Format("{0}:{1:00}", (int)(remaining / 60), (int)(remaining % 60)) : "");
+                    if (showTimer) hud.SetTimerSeconds(remaining); else hud.SetTimer("");
                     if (recordFrameTimes)
                     {
                         frameMs.Add(Time.unscaledDeltaTime * 1000f);
@@ -619,15 +711,16 @@ namespace MM806.Runtime
                     break;
             }
 
+            if (session != null && !session.Ended && T() >= nextTraceAt) SampleTrace();
             hud.SetSuppressed(map.Visible);
             if (map.Visible)
             {
                 if (state == UiState.Evacuation && session != null && session.AlarmTime.HasValue)
                 {
                     double left = Math.Max(0, session.TimeLimitS - (T() - session.AlarmTime.Value));
-                    map.SetTitle(showTimer ? string.Format("FLOOR PLAN     {0}:{1:00}", (int)(left / 60), (int)(left % 60)) : "FLOOR PLAN");
+                    map.SetTitleCountdown(showTimer ? left : -1);
                 }
-                else map.SetTitle("FLOOR PLAN");
+                else map.SetTitleCountdown(-1);
                 map.UpdateYouAreHere(rig.transform.position, rig.HeadWorldYaw);
                 if ((rig.transform.position - mapAnchorPos).sqrMagnitude > 0.25f)
                 {
@@ -677,6 +770,79 @@ namespace MM806.Runtime
             float p95 = sorted[Mathf.Min(sorted.Count - 1, Mathf.CeilToInt(sorted.Count * 0.95f) - 1)];
             perfSummary = string.Format(CultureInfo.InvariantCulture, "Frame time: median {0:0.0} ms, P95 {1:0.0} ms ({2} frames)", median, p95, frameMs.Count);
             Debug.Log("[MM806] " + perfSummary + " -> " + path);
+        }
+
+        void SampleTrace()
+        {
+            nextTraceAt = T() + TraceInterval;
+            traceT.Add((float)T());
+            var p = rig.Head.position;
+            traceX.Add(p.x); traceZ.Add(p.z);
+            traceYaw.Add(rig.HeadWorldYaw);
+            tracePhase.Add(session.Phase == SessionPhase.Tutorial ? "tutorial" : "evacuation");
+            traceNode.Add(session.CurrentNode);
+        }
+
+        void WriteTrace()
+        {
+            if (session == null || traceT.Count == 0) return;
+            var path = Path.Combine(Application.persistentDataPath, "MM806_sessions", session.SessionId + "_trace.csv");
+            using (var w = new StreamWriter(path, false, new UTF8Encoding(false)))
+            {
+                w.Write("session_id,t_s,phase,node,x,z,yaw_deg\n");
+                for (int i = 0; i < traceT.Count; i++)
+                    w.Write(string.Format(CultureInfo.InvariantCulture, "{0},{1:0.000},{2},{3},{4:0.000},{5:0.000},{6:0.0}\n",
+                        session.SessionId, traceT[i], tracePhase[i], traceNode[i], traceX[i], traceZ[i], traceYaw[i]));
+            }
+        }
+
+        /// <summary>
+        /// Renders every effect, panel and marker once during loading (off-screen) so shaders and GPU state are
+        /// created before the participant sees them; otherwise the first alarm frame hitches.
+        /// </summary>
+        void WarmUp()
+        {
+            var cam = new GameObject("WarmupCamera").AddComponent<Camera>();
+            cam.enabled = false;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.black;
+            cam.fieldOfView = 90f;
+            cam.nearClipPlane = 0.05f;
+            cam.farClipPlane = 80f;
+            cam.cullingMask = ~(1 << 31);
+            var rtMsaa = new RenderTexture(256, 256, 24) { antiAliasing = 2 };
+            var rtPlain = new RenderTexture(256, 256, 24);
+
+            hazards.SetWarmupVisible(true);
+            belt.gameObject.SetActive(true);
+            feedbackPanel.gameObject.SetActive(true);
+            readyPanel.gameObject.SetActive(true);
+            waitPanel.gameObject.SetActive(true);
+            briefingPanel.gameObject.SetActive(true);
+            map.ShowAt(rig.Head, false);
+            foreach (var kv in house.markers) kv.Value.gameObject.SetActive(true);
+
+            var seen = new HashSet<Material>();
+            var renderers = FindObjectsByType<Renderer>(FindObjectsInactive.Exclude);
+            foreach (var r in renderers)
+            {
+                if (!r.enabled || r.sharedMaterial == null) continue;
+                if (!seen.Add(r.sharedMaterial) && !(r is ParticleSystemRenderer)) continue;
+                var b = r.bounds;
+                cam.transform.position = b.center + new Vector3(0, 0.4f, -(b.extents.magnitude + 1f));
+                cam.transform.LookAt(b.center);
+                cam.targetTexture = rtMsaa; cam.Render();
+                cam.targetTexture = rtPlain; cam.Render();
+            }
+            cam.targetTexture = null;
+
+            hazards.SetWarmupVisible(false);
+            map.Hide();
+            foreach (var kv in house.markers) kv.Value.gameObject.SetActive(false);
+            cam.targetTexture = null;
+            Destroy(cam.gameObject);
+            rtMsaa.Release(); rtPlain.Release();
+            Destroy(rtMsaa); Destroy(rtPlain);
         }
 
         void OnDestroy() { CloseLogger(); }
