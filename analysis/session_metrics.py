@@ -84,6 +84,22 @@ def compute(rows: list[dict], layout: dict) -> dict:
     end_reason = end[0]["value"] if end else "incomplete_log"
     duration = float(end[0]["t_alarm_s"]) if end and end[0]["t_alarm_s"] else None
 
+    # STAY LOW (v4 runtime event): a covariate, never scored. Each toggle costs a 1.5 s dwell, so report
+    # how often and how long participants stayed low during the evacuation next to the time measure.
+    low_toggles, time_low, low_since = 0, 0.0, None
+    for r in evac:
+        if r["event"] != "STAY_LOW" or not r["t_alarm_s"]:
+            continue
+        low_toggles += 1
+        t = float(r["t_alarm_s"])
+        if r["value"] == "on" and low_since is None:
+            low_since = t
+        elif r["value"] == "off" and low_since is not None:
+            time_low += t - low_since
+            low_since = None
+    if low_since is not None and duration is not None:
+        time_low += max(0.0, duration - low_since)
+
     return {
         "session_id": rows[0]["session_id"],
         "condition": rows[0]["condition"],
@@ -106,6 +122,9 @@ def compute(rows: list[dict], layout: dict) -> dict:
         "refused_tutorial_area": refused.get("tutorial_area", 0),
         "refused_blocked": refused.get("blocked", 0),
         "door_events": sum(1 for r in evac if r["event"] in ("DOOR_OPEN", "DOOR_CLOSE")),
+        "stay_low_toggles_evac": low_toggles,
+        "time_low_evac_s": round(time_low, 3),
+        "door_closed_behind": sum(1 for r in evac if r["event"] == "DOOR_CLOSED_BEHIND"),
     }
 
 

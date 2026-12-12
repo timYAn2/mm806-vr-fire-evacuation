@@ -645,7 +645,7 @@ namespace MM806.Runtime
             {
                 float x = LampX[i], z = LampZ[i], bulbY;
                 var sp = new Parts();
-                var model = Place(staticParent, "modern_ceiling_lamp_01", x, z, 0f, 0.42f, H - 0.42f);
+                var model = Place(staticParent, "modern_ceiling_lamp_01", x, z, 0f, 0.3f, H - 0.3f);   // v4 review: 0.42 m hung at eye level
                 Bounds b;
                 if (model != null && WorldBounds(model, out b))
                 {

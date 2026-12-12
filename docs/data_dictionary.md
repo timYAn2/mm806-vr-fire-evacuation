@@ -47,7 +47,7 @@ The link between a participant code and a session id, if any, is kept only in
 | `ROUTE_ERROR` | see rules below | zone id or blocked edge id | `wrong_branch` / `blocked_attempt` |
 | `DOOR_OPEN` / `DOOR_CLOSE` | door toggled | door id | |
 | `DOOR_TOUCH` | runtime only (Unity): gaze first rests on a closed, usable door during a stay — the participant "checks" the door. Never a route error and not part of the rule engine | door id | `hot=1` (door marked `hot` in the layout, e.g. `D_KL`) / `hot=0` |
-| `STAY_LOW` | runtime only (Unity, v4): the participant crouched (eye height 0.9 m, below the smoke layer, fog × 0.4) or stood up, via the STAY LOW belt button or the L key. Never scored | `user` | `on` / `off` |
+| `STAY_LOW` | runtime only (Unity, v4): the participant crouched (eye height 0.9 m; fog × 0.4 everywhere — the standing eye is inside the smoke layer only in the fire room and late in the round) or stood up, via the STAY LOW belt button or the L key. Never scored; `analysis/session_metrics.py` reports `stay_low_toggles_evac` and `time_low_evac_s` as covariates | `user` | `on` / `off` |
 | `DOOR_CLOSED_BEHIND` | runtime only (Unity, v4): during evacuation the participant closed the door they had just come through (from the far side). The smoke layer of their current room then descends at half speed. Never scored | door id | `room=<room the participant is in>` |
 | `DOOR_INTERACT_REFUSED` | door not usable from here | door id | `not_adjacent`, `tutorial_area`, `unknown_door` |
 | `MAP_OPEN` | map shown | | |

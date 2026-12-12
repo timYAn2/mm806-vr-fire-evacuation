@@ -323,7 +323,7 @@ namespace MM806.Runtime
             new View { name = "03_J1_hallway", x = 6.0f, z = 6.7f, lookX = 2.6f, lookZ = 6.3f },
             new View { name = "04_J2_kitchen", x = 2.55f, z = 6.0f, lookX = 2.55f, lookZ = 9.0f },
             new View { name = "05_living_fire", x = 3.5f, z = 3.2f, lookX = 2.6f, lookZ = 1.9f, pitch = 8f },
-            new View { name = "06_hot_door", x = 2.55f, z = 6.7f, lookX = 2.45f, lookZ = 5.0f, pitch = 6f },
+            new View { name = "06_hot_door", x = 2.55f, z = 6.7f, lookX = 2.45f, lookZ = 5.0f, pitch = 18f },
             new View { name = "07_mudroom", x = 1.25f, z = 8.3f, lookX = 1.2f, lookZ = 9.5f },
             new View { name = "08_back_outside", x = 1.2f, z = 10.4f, lookX = -2.0f, lookZ = 6.0f },
             new View { name = "09_assembly", x = -1.0f, z = -3.5f, lookX = 4.0f, lookZ = 3.0f, pitch = -4f },
@@ -401,6 +401,7 @@ namespace MM806.Runtime
             yield return Act(game.StayLowButton, 0.8f);
             yield return Shot("14_late_smoke_stay_low");
             yield return Act(game.StayLowButton, 0.5f);
+            while (game.InEvacuation && game.SecondsSinceAlarm < 63f && Time.realtimeSinceStartup < late) yield return null;   // after the 60 s kitchen cut
             Look(2.55f, 6.2f, 2.0f, 9.0f, 0f);
             yield return W(0.5f);
             yield return Shot("15_late_kitchen_power_cut");

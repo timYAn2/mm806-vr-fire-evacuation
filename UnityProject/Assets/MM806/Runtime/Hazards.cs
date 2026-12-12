@@ -98,7 +98,7 @@ namespace MM806.Runtime
                 if (flameSheetMat != null)
                 {
                     systems.Add(MakeSheetFlames(root, "FlamesCore", pos + Vector3.up * 0.3f, f.radius * 0.55f, flameSheetMat, 20, 0.7f, 1.05f, new Color(1f, 0.95f, 0.85f, 1f)));
-                    systems.Add(MakeSheetFlames(root, "FlamesOuter", pos + Vector3.up * 0.45f, f.radius * 0.95f, flameSheetMat, 12, 1.0f, 1.45f, new Color(1f, 0.8f, 0.6f, 0.7f)));
+                    systems.Add(MakeSheetFlames(root, "FlamesOuter", pos + Vector3.up * 0.45f, f.radius * 0.95f, flameSheetMat, 12, 0.7f, 1.1f, new Color(1f, 0.8f, 0.6f, 0.7f)));
                     systems.Add(MakeFlames(root, "FlamesBase", pos, f.radius * 0.7f, fireMat, 30, new Color(1f, 0.6f, 0.2f, 0.8f), new Color(0.9f, 0.3f, 0.06f, 0.8f), 0.4f, 0.8f));
                 }
                 else
@@ -174,14 +174,14 @@ namespace MM806.Runtime
 
                 // orange light leaking under the door: a thin glowing strip on the floor of the cool side
                 var stripMat = MaterialLibrary.WithTexture(lib.particleAdditive, MaterialLibrary.SoftDot());
-                if (stripMat.HasProperty("_TintColor")) stripMat.SetColor("_TintColor", new Color(0.8f, 0.35f, 0.08f, 0.5f));
+                if (stripMat.HasProperty("_TintColor")) stripMat.SetColor("_TintColor", new Color(0.85f, 0.35f, 0.08f, 0.8f));
                 var strip = MaterialLibrary.CreateQuad();
                 strip.name = "DoorGapStrip_" + d.id;
                 Destroy(strip.GetComponent<Collider>());
                 strip.transform.SetParent(root, false);
                 strip.transform.position = mid + normal * 0.2f + Vector3.up * 0.012f;
                 strip.transform.rotation = Quaternion.LookRotation(Vector3.down, normal);
-                strip.transform.localScale = new Vector3(d.width * 1.1f, 0.5f, 1f);
+                strip.transform.localScale = new Vector3(d.width * 1.1f, 0.7f, 1f);
                 var sr = strip.GetComponent<Renderer>();
                 sr.sharedMaterial = stripMat;
                 sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -230,7 +230,7 @@ namespace MM806.Runtime
             Vector3 fire0 = layout.fires.Length > 0 ? new Vector3(layout.fires[0].x, 0, layout.fires[0].z) : Vector3.zero;
             foreach (var room in layout.rooms)
             {
-                var rect = new Rect(room.x1, room.z1, room.x2 - room.x1, room.z2 - room.z1);
+                var rect = new Rect(room.x1 + 0.08f, room.z1 + 0.08f, room.x2 - room.x1 - 0.16f, room.z2 - room.z1 - 0.16f);   // inset: no hard line through the walls
                 float dist = Vector2.Distance(rect.center, new Vector2(fire0.x, fire0.z));
                 bool fireRoom = rect.Contains(new Vector2(fire0.x, fire0.z));
                 var L = new SmokeLayer
@@ -615,8 +615,11 @@ namespace MM806.Runtime
             foreach (var ps in preAlarm) if (!ps.isPlaying) ps.Play(true);
         }
 
+        bool sessionOver;
+
         public void StartAlarm()
         {
+            sessionOver = false;
             running = true;
             runningSince = Time.unscaledTime;
             foreach (var ps in systems) if (!ps.isPlaying) ps.Play(true);
@@ -715,6 +718,8 @@ namespace MM806.Runtime
         /// <summary>Alarm keeps sounding at a lower level after the session ends so the end screen is readable.</summary>
         public void Quieten()
         {
+            sessionOver = true;
+            timeRemaining = -1f;
             foreach (var a in alarms) a.volume = volume * 0.25f;
             foreach (var c in crackles) c.volume = volume * 0.3f;
             if (heart != null) heart.Stop();
@@ -811,14 +816,14 @@ namespace MM806.Runtime
                     lowPass[i].cutoffFrequency = Mathf.Lerp(lowPass[i].cutoffFrequency, cutoffTarget[i], 1f - Mathf.Exp(-dt * 6f));
 
                 // body: a cough or a wheeze every 4-8 s in noticeable smoke (less when staying low)
-                if (fogNow > 0.05f && t >= nextBodyAt)
+                if (!sessionOver && fogNow > 0.05f && t >= nextBodyAt)
                 {
                     body.PlayOneShot(coughClips[rng.Next(coughClips.Length)], volume * (viewerLow ? 0.35f : 0.6f));
                     nextBodyAt = t + 4f + (float)rng.NextDouble() * 4f;
                 }
             }
             // heartbeat swells in the last 30 s
-            if (timeRemaining >= 0f && timeRemaining < 30f)
+            if (!sessionOver && timeRemaining >= 0f && timeRemaining < 30f)
             {
                 if (!heart.isPlaying) heart.Play();
                 heart.volume = volume * 0.7f * Mathf.Clamp01((30f - timeRemaining) / 20f + 0.2f);

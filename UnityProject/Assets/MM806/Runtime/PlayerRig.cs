@@ -106,6 +106,13 @@ namespace MM806.Runtime
             }
         }
 
+        /// <summary>Far clip for all eye cameras (indoors the exterior beyond the walls is never visible).</summary>
+        public void SetFarClip(float far)
+        {
+            foreach (var c in new[] { mono, left, right })
+                if (c != null && !Mathf.Approximately(c.farClipPlane, far)) c.farClipPlane = far;
+        }
+
         Camera MakeCamera(string name, Vector3 offset)
         {
             var go = new GameObject(name);

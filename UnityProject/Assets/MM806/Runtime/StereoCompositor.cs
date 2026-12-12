@@ -202,6 +202,9 @@ namespace MM806.Runtime
         void RefreshGrade()
         {
             if (leftMat == null) return;
+            // Low tier renders each eye at 75 % resolution (fill rate on phones); the lens pass upsamples it
+            float scale = Quality.High ? 1f : 0.75f;
+            if (!Mathf.Approximately(scale, renderScale)) { renderScale = scale; if (screenW > 0) CreateTargets(); }
             PushGrade(leftMat, 0f);
             PushGrade(rightMat, 0f);
             PushGrade(monoMat, monoVignette);

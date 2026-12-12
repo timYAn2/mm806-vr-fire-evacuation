@@ -255,7 +255,7 @@ namespace MM806.Runtime
                 p.Box(new Vector3(1.2f, 2.28f, back + 0.13f), new Vector3(0.22f, 0.1f, 0.1f), grey, tilt);
                 p.Box(new Vector3(1.2f, 2.25f, back + 0.15f), new Vector3(0.19f, 0.02f, 0.07f), Unlit(new Color(1f, 0.95f, 0.85f)), tilt);
             }
-            securityLight = AddLight(lights, "BackDoorSecurityLight", new Vector3(1.2f, 2.2f, 9.55f), new Color(0.95f, 0.93f, 0.85f), 5f, 1.4f);
+            securityLight = AddLight(lights, "BackDoorSecurityLight", new Vector3(1.2f, 2.2f, 9.55f), new Color(0.95f, 0.93f, 0.85f), 3f, 1.4f);   // 3 m: lights pass through walls, keep it outside
 
             var hose = HouseBuilder.PlaceGo(cat, env, "garden_hose_wall_mounted_01", 4.1f, 9.25f, 0f, 0.5f, 0.35f);
             if (hose != null) HouseDetail.AgainstWall(hose, Vector3.forward, back, 0.005f);

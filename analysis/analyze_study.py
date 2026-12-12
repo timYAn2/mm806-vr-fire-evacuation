@@ -105,7 +105,8 @@ def main():
 
     cols = ["session_id", "condition", "end_reason", "completed", "duration_alarm_s", "route_errors",
             "wrong_branch_entries", "blocked_attempts", "first_decision", "map_opens_evac",
-            "map_open_time_evac_s", "route_error_consistent", "excluded"]
+            "map_open_time_evac_s", "stay_low_toggles_evac", "time_low_evac_s", "door_closed_behind",
+            "route_error_consistent", "excluded"]
     with open(args.out / "sessions.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore", lineterminator="\n")
         w.writeheader()
@@ -153,6 +154,9 @@ def main():
         row("First choice at J2 (kitchen doors) = mudroom (correct)",
             lambda g: f"{sum(first_at(s, j2[0]) == 'back' for s in g)} / {sum(bool(first_at(s, j2[0])) for s in g)} reaching J2")
     row("Opened map at least once", lambda g: f"{sum(s['map_opens_evac'] > 0 for s in g)} / {len(g)}")
+    # covariates (v4 runtime events, never scored): STAY LOW toggles cost dwell time
+    row("Used STAY LOW during evacuation (covariate)", lambda g: f"{sum(s.get('stay_low_toggles_evac', 0) > 0 for s in g)} / {len(g)}")
+    row("Mean time low (s, covariate)", lambda g: f"{(sum(s.get('time_low_evac_s', 0.0) for s in g) / len(g)) if g else 0:.1f}")
     lines += ["",
               f"- Primary outcome, mean difference (map - no map): **{diff:.2f}** route errors, "
               f"bootstrap 95% CI [{ci[0]:.2f}, {ci[1]:.2f}]",

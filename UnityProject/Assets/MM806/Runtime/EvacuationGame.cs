@@ -187,6 +187,7 @@ namespace MM806.Runtime
             }
             WarmUp();
             lighting.RenderProbeOnce();
+            DoorView.SfxVolume = 0.5f * hazards.Volume;   // same scale as after a volume change
             GoBriefing();
 #if UNITY_EDITOR
             if (UnityEditor.SessionState.GetBool("MM806_Walkthrough", false))
@@ -792,6 +793,8 @@ namespace MM806.Runtime
                 startT.Add((float)T());
                 startPhase.Add(state.ToString());
             }
+            // indoors nothing past ~18 m can be seen through the opaque windows; outside the Low tier stops at 60 m
+            if (rig != null) rig.SetFarClip(RoomAt(rig.Head.position) != "outside" ? 18f : (Quality.High ? 120f : 60f));
             if (InputAdapter.Down(Cmd.VolumeUp)) ChangeVolume(0.1f);
             if (InputAdapter.Down(Cmd.VolumeDown)) ChangeVolume(-0.1f);
 

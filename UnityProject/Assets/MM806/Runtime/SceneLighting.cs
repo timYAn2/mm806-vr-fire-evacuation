@@ -40,9 +40,8 @@ namespace MM806.Runtime
         {
             switch (room)
             {
-                case "Living room": return 20f;
-                case "Hallway": return 40f;
-                default: return 60f;
+                case "Living room": return 20f;   // the fire room
+                default: return 45f;              // every other room at once: no room-by-room hint about which way is safe (v4 review M2)
             }
         }
 
@@ -188,10 +187,24 @@ namespace MM806.Runtime
 
         void SetRoom(RoomLight r, float level)
         {
+            bool wasDark = r.dark;
             r.dark = level <= 0f;
+            if (r.dark != wasDark) DimAmbient();
             if (r.light != null) r.light.intensity = r.baseIntensity * level;
             if (r.glow != null) r.glow.gameObject.SetActive(level > 0.5f);
             if (r.shade != null) MaterialLibrary.SetColor(r.shade, level > 0.5f ? ShadeOn : ShadeOff);
+        }
+
+        float baseAmbient = -1f;
+
+        /// <summary>The sky ambient fills the whole house, so it falls as rooms lose power (down to 40 % when all are dark).</summary>
+        void DimAmbient()
+        {
+            if (baseAmbient < 0f) baseAmbient = RenderSettings.ambientIntensity;
+            int dark = 0;
+            foreach (var r in rooms) if (r.dark) dark++;
+            float f = rooms.Count > 0 ? (float)dark / rooms.Count : 0f;
+            RenderSettings.ambientIntensity = baseAmbient * Mathf.Lerp(1f, 0.4f, f);
         }
 
         /// <summary>True when a room's lights are out (power cut).</summary>
