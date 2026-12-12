@@ -62,6 +62,24 @@ namespace MM806.Runtime
             sharedText = null;
         }
 
+        static readonly System.Collections.Generic.Dictionary<Color32, Material> litByColor = new System.Collections.Generic.Dictionary<Color32, Material>();
+
+        /// <summary>
+        /// Shared lit material per colour (cached). Unlike SetColor (a property block), renderers that share one of
+        /// these can be static-batched together, which keeps draw calls low on the phone.
+        /// </summary>
+        public Material LitColor(Color c)
+        {
+            var key = (Color32)c;
+            Material m;
+            if (litByColor.TryGetValue(key, out m) && m != null) return m;
+            m = new Material(lit) { name = "MM806_Lit_" + key.r + "_" + key.g + "_" + key.b, enableInstancing = true };
+            m.color = c;
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+            litByColor[key] = m;
+            return m;
+        }
+
         /// <summary>Per-renderer colour without creating material instances.</summary>
         public static void SetColor(Renderer r, Color c)
         {

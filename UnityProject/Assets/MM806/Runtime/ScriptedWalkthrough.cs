@@ -289,5 +289,121 @@ namespace MM806.Runtime
                 ok ? "PASS" : "FAIL", end, errors, game.ShowingFeedback, Path.GetFileName(log)));
         }
     }
+    /// <summary>
+    /// Fixed 12-viewpoint screenshot tour (MM806 > 9. Camera Tour) for before/after comparisons.
+    /// Opens the doors along the real route through the normal callbacks, then places the head at fixed
+    /// floor positions and yaws. Output folder: SessionState "MM806_TourDir" (default docs/screenshots/tour).
+    /// </summary>
+    public class CameraTour : MonoBehaviour
+    {
+        public struct View { public string name; public float x, z, lookX, lookZ, pitch; }
+
+        public static readonly View[] Views =
+        {
+            new View { name = "03_J1_hallway", x = 6.0f, z = 6.7f, lookX = 2.6f, lookZ = 6.3f },
+            new View { name = "04_J2_kitchen", x = 2.55f, z = 6.0f, lookX = 2.55f, lookZ = 9.0f },
+            new View { name = "05_living_fire", x = 3.5f, z = 3.2f, lookX = 2.6f, lookZ = 1.9f, pitch = 8f },
+            new View { name = "06_hot_door", x = 2.55f, z = 6.7f, lookX = 2.45f, lookZ = 5.0f, pitch = 6f },
+            new View { name = "07_mudroom", x = 1.25f, z = 8.3f, lookX = 1.2f, lookZ = 9.5f },
+            new View { name = "08_back_outside", x = 1.2f, z = 10.4f, lookX = -2.0f, lookZ = 6.0f },
+            new View { name = "09_assembly", x = -1.0f, z = -3.5f, lookX = 4.0f, lookZ = 3.0f, pitch = -4f },
+        };
+
+        EvacuationGame game;
+        string dir;
+
+        IEnumerator Start()
+        {
+            game = GetComponent<EvacuationGame>();
+            game.sessionIdPrefix = "TOUR-S";
+            var gaze = game.Rig.GetComponent<GazeInteractor>();
+            if (gaze != null) gaze.enabled = false;
+            var repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+            dir = UnityEditor.SessionState.GetString("MM806_TourDir", Path.Combine(repo, "docs", "screenshots", "tour"));
+            Directory.CreateDirectory(dir);
+            yield return new WaitForSecondsRealtime(1.5f);
+            game.AutomationShowFacilitator(true);
+            yield return W(0.4f);
+            yield return Shot("12_facilitator_panel");
+            game.AutomationShowFacilitator(false);
+
+            var previous = game.timeLimitS;
+            game.timeLimitS = 75f;
+            game.AutomationBegin(EvacuationSession.ConditionMap);
+            yield return W(0.4f);
+            for (int i = 0; i < 40 && game.TutorialStepNow == "look_around"; i++) { game.Rig.FaceYaw(game.Rig.HeadWorldYaw + 6f); yield return W(0.03f); }
+            yield return W(0.3f);
+            yield return Act(game.House.markers["N00"]);
+            yield return Act(game.House.doors["D_CLOSET"]);
+            yield return Act(game.MapButton, 0.6f);
+            yield return Act(game.MapButton, 0.4f);
+            yield return Act(game.House.markers["N01"]);
+            yield return Act(game.ReadyButton, 3.2f);
+            yield return W(6f);   // smoke builds up
+            Look(9.5f, 6.5f, 7.0f, 6.9f, 0f);
+            yield return W(0.4f);
+            yield return Shot("01_bedroom");
+            yield return Act(game.House.markers["N02"], 0.5f);
+            yield return Act(game.House.doors["D_BED"], 0.8f);
+            yield return Act(game.House.markers["N03"], 0.5f);
+            yield return Act(game.House.markers["N08"], 0.5f);
+            yield return Act(game.House.doors["D_MUD"], 0.8f);
+            yield return Act(game.House.markers["N09"], 0.5f);
+            yield return Act(game.House.doors["D_BACK"], 0.8f);
+            yield return W(3f);
+            foreach (var v in Views)
+            {
+                Look(v.x, v.z, v.lookX, v.lookZ, v.pitch);
+                yield return W(0.5f);
+                yield return Shot(v.name);
+            }
+            Look(6.0f, 6.7f, 6.0f, 9.0f, 0f);
+            yield return Act(game.MapButton, 1.0f);
+            yield return Shot("10_map");
+            yield return Act(game.MapButton, 0.5f);
+            Look(2.55f, 6.0f, 2.55f, 9.0f, 0f);
+            game.Rig.SetStereo(true);
+            yield return W(0.6f);
+            yield return Shot("11_stereo_J2");
+            game.Rig.SetStereo(false);
+            float until = Time.realtimeSinceStartup + 90f;
+            while (!game.ShowingFeedback && Time.realtimeSinceStartup < until) yield return null;
+            yield return W(0.6f);
+            yield return Shot("02_timeout_page");
+            game.timeLimitS = previous;
+            Debug.Log("[MM806][TOUR] done -> " + dir);
+            yield return W(0.5f);
+            UnityEditor.EditorApplication.isPlaying = false;
+            if (UnityEditor.SessionState.GetBool("MM806_ExitAfterWalkthrough", false))
+            {
+                UnityEditor.SessionState.SetBool("MM806_ExitAfterWalkthrough", false);
+                UnityEditor.SessionState.SetBool("MM806_WalkthroughFailed", false);
+                UnityEditor.SessionState.SetBool("MM806_ExitNow", true);
+            }
+        }
+
+        void Look(float x, float z, float lx, float lz, float pitch)
+        {
+            var p = new Vector3(x, 0, z);
+            game.Rig.PlaceAt(p, Quaternion.LookRotation(new Vector3(lx, 0, lz) - p).eulerAngles.y);
+            game.Rig.SetLook(game.Rig.LookYaw, pitch);
+        }
+
+        IEnumerator Act(GazeTarget t, float after = 0.5f)
+        {
+            if (t != null && t.onActivate != null) t.onActivate();
+            yield return new WaitForSecondsRealtime(after);
+        }
+
+        IEnumerator W(float s) { yield return new WaitForSecondsRealtime(s); }
+
+        IEnumerator Shot(string name)
+        {
+            ScreenCapture.CaptureScreenshot(Path.Combine(dir, name + ".png"));
+            yield return new WaitForEndOfFrame();
+            yield return null;
+            yield return null;
+        }
+    }
 }
 #endif

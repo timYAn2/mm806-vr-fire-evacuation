@@ -16,6 +16,10 @@ namespace MM806.Runtime
         }
 
         public Material floorWood, floorTile, wallInterior, wallExterior, grass, asphalt, paving, fabric;
+        // v4 additions (null when not downloaded; every user falls back to a flat colour)
+        public Material door, paintedWood, counterStone, carpet, siding, roof, concrete;
+        public Texture2D flameSheet, smokeSheet;   // optional 8x8 flipbooks (Texture Sheet Animation)
+        public Cubemap skyHdri;                     // optional night/evening HDRI (cubemap) for the skybox
         public ModelEntry[] models = new ModelEntry[0];
         public Texture2D flameSprite, flameSprite2, smokeSprite;
 

@@ -144,6 +144,28 @@ namespace MM806.EditorTools
             EditorApplication.isPlaying = true;
         }
 
+        [MenuItem("MM806/9. Camera Tour (12 fixed views)", priority = 9)]
+        public static void PlayCameraTour()
+        {
+            if (EditorApplication.isPlaying) return;
+            if (EditorSceneManager.GetActiveScene().path != ScenePath) EditorSceneManager.OpenScene(ScenePath);
+            SessionState.SetBool("MM806_Tour", true);
+            EditorApplication.isPlaying = true;
+        }
+
+        /// <summary>Command line (with graphics): -executeMethod MM806.EditorTools.MM806Menu.BatchCameraTour -tourDir &lt;abs path&gt;</summary>
+        public static void BatchCameraTour()
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            int i = System.Array.IndexOf(args, "-tourDir");
+            if (i >= 0 && i + 1 < args.Length) SessionState.SetString("MM806_TourDir", args[i + 1]);
+            CreateSceneNoPrompt();
+            EditorSceneManager.OpenScene(ScenePath);
+            SessionState.SetBool("MM806_ExitAfterWalkthrough", true);
+            SessionState.SetBool("MM806_Tour", true);
+            EditorApplication.isPlaying = true;
+        }
+
         [MenuItem("MM806/8. Record Demo Video", priority = 8)]
         public static void RecordDemo()
         {

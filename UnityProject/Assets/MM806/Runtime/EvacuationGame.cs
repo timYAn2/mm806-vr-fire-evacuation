@@ -182,6 +182,11 @@ namespace MM806.Runtime
                 UnityEditor.SessionState.SetBool("MM806_Walkthrough", false);
                 gameObject.AddComponent<ScriptedWalkthrough>();
             }
+            if (UnityEditor.SessionState.GetBool("MM806_Tour", false))
+            {
+                UnityEditor.SessionState.SetBool("MM806_Tour", false);
+                gameObject.AddComponent<CameraTour>();
+            }
             if (UnityEditor.SessionState.GetBool("MM806_Demo", false))
             {
                 UnityEditor.SessionState.SetBool("MM806_Demo", false);
