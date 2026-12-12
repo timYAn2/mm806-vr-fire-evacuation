@@ -336,6 +336,7 @@ namespace MM806.Runtime
         {
             game = GetComponent<EvacuationGame>();
             game.sessionIdPrefix = "TOUR-S";
+            StartRecorders();
             var gaze = game.Rig.GetComponent<GazeInteractor>();
             if (gaze != null) gaze.enabled = false;
             var repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
@@ -378,7 +379,7 @@ namespace MM806.Runtime
                 Look(v.x, v.z, v.lookX, v.lookZ, v.pitch);
                 yield return W(0.5f);
                 yield return Shot(v.name);
-                DumpCenterHits(v.name);
+                Stats(v.name);
             }
             Look(6.0f, 6.7f, 6.0f, 9.0f, 0f);
             yield return Act(game.MapButton, 1.0f);
@@ -388,11 +389,38 @@ namespace MM806.Runtime
             game.Rig.SetStereo(true);
             yield return W(0.6f);
             yield return Shot("11_stereo_J2");
+            Stats("11_stereo_J2");
             game.Rig.SetStereo(false);
+            // extra (after-only) views ~55 s after the alarm: descended smoke layer, power cut, standing vs STAY LOW
+            float late = Time.realtimeSinceStartup + 90f;
+            while (game.InEvacuation && game.SecondsSinceAlarm < 55f && Time.realtimeSinceStartup < late) yield return null;
+            Look(6.0f, 4.0f, 6.0f, 0.5f, 0f);
+            yield return W(0.8f);
+            yield return Shot("13_late_smoke_standing");
+            Stats("13_late_smoke_standing");
+            yield return Act(game.StayLowButton, 0.8f);
+            yield return Shot("14_late_smoke_stay_low");
+            yield return Act(game.StayLowButton, 0.5f);
+            Look(2.55f, 6.2f, 2.0f, 9.0f, 0f);
+            yield return W(0.5f);
+            yield return Shot("15_late_kitchen_power_cut");
+            // managed allocation per frame during evacuation (editor play mode: includes editor-side allocations)
+            using (var gc = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Memory, "GC Allocated In Frame"))
+            {
+                long max = 0, sum = 0; int n = 0, zero = 0;
+                for (int i = 0; i < 300 && game.InEvacuation; i++)
+                {
+                    yield return null;
+                    long v = gc.LastValue;
+                    max = System.Math.Max(max, v); sum += v; n++; if (v == 0) zero++;
+                }
+                statsLog.AppendLine(string.Format("gc_alloc_per_frame frames={0} zero_frames={1} mean_bytes={2:0} max_bytes={3} valid={4}", n, zero, n > 0 ? (double)sum / n : 0, max, gc.Valid));
+            }
             float until = Time.realtimeSinceStartup + 90f;
             while (!game.ShowingFeedback && Time.realtimeSinceStartup < until) yield return null;
             yield return W(0.6f);
             yield return Shot("02_timeout_page");
+            File.WriteAllText(Path.Combine(dir, "tour_stats.txt"), statsLog.ToString());
             game.timeLimitS = previous;
             Debug.Log("[MM806][TOUR] done -> " + dir);
             yield return W(0.5f);
@@ -403,6 +431,30 @@ namespace MM806.Runtime
                 UnityEditor.SessionState.SetBool("MM806_WalkthroughFailed", false);
                 UnityEditor.SessionState.SetBool("MM806_ExitNow", true);
             }
+        }
+
+        readonly System.Text.StringBuilder statsLog = new System.Text.StringBuilder();
+
+        Unity.Profiling.ProfilerRecorder rBatches, rSetPass, rDraws, rTris, rVerts;
+
+        void StartRecorders()
+        {
+            var cat = Unity.Profiling.ProfilerCategory.Render;
+            rBatches = Unity.Profiling.ProfilerRecorder.StartNew(cat, "Batches Count");
+            rSetPass = Unity.Profiling.ProfilerRecorder.StartNew(cat, "SetPass Calls Count");
+            rDraws = Unity.Profiling.ProfilerRecorder.StartNew(cat, "Draw Calls Count");
+            rTris = Unity.Profiling.ProfilerRecorder.StartNew(cat, "Triangles Count");
+            rVerts = Unity.Profiling.ProfilerRecorder.StartNew(cat, "Vertices Count");
+        }
+
+        void OnDestroy() { rBatches.Dispose(); rSetPass.Dispose(); rDraws.Dispose(); rTris.Dispose(); rVerts.Dispose(); }
+
+        /// <summary>Render counters of the last frame (all cameras: in stereo both eyes are included).</summary>
+        void Stats(string view)
+        {
+            statsLog.AppendLine(string.Format("{0} batches={1} setpass={2} draws={3} tris={4} verts={5} stereo={6} nobatch={7}", view,
+                rBatches.LastValue, rSetPass.LastValue, rDraws.LastValue, rTris.LastValue, rVerts.LastValue,
+                game.Rig.Stereo, UnityEditor.SessionState.GetBool("MM806_NoBatch", false)));
         }
 
         /// <summary>Diagnostic: renderers whose bounds the centre gaze ray (and one 10 deg up) passes within 6 m.</summary>

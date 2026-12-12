@@ -139,6 +139,12 @@ namespace MM806.Runtime
             foreach (var r in rs) bnd.Encapsulate(r.bounds);
             go.transform.position += new Vector3(x - bnd.center.x, y - bnd.min.y, z - bnd.center.z);
             float wide = Mathf.Max(bnd.size.x, bnd.size.z);
+            long tris = 0;
+            foreach (var mf in go.GetComponentsInChildren<MeshFilter>())
+                if (mf.sharedMesh != null) for (int k = 0; k < mf.sharedMesh.subMeshCount; k++) tris += mf.sharedMesh.GetIndexCount(k) / 3;
+            // phone budget: very dense scans (hydrant 86k, plant 70k triangles) give way to primitives
+            long cap = Quality.High ? 40000 : 12000;
+            if (tris > cap) { Debug.Log("[MM806] model " + key + " skipped: " + tris + " triangles > " + cap); Object.DestroyImmediate(go); return null; }
             if (wide > height * 5f + 1f || Mathf.Max(wide, bnd.size.y) < 0.06f || TooWide(key, wide))
             {
                 // a model authored lying flat (thin in Y) would be blown up to many metres: drop it, the caller's stand-in is used
@@ -146,7 +152,7 @@ namespace MM806.Runtime
                 Object.DestroyImmediate(go);
                 return null;
             }
-            placedLog.Append(key).Append(' ').Append(bnd.size.ToString("F2")).Append("; ");
+            placedLog.Append(key).Append(' ').Append(bnd.size.ToString("F2")).Append(" tris=").Append(tris).Append("; ");
             return go;
         }
 
@@ -277,9 +283,8 @@ namespace MM806.Runtime
             Box(furniture, "Dryer", new Vector3(3.95f, 0.45f, 8.55f), new Vector3(0.62f, 0.9f, 0.62f), new Color(0.95f, 0.95f, 0.96f), lib);
             Box(furniture, "LaundryShelf", new Vector3(4.0f, 1.5f, 8.88f), new Vector3(1.4f, 0.05f, 0.3f), new Color(0.6f, 0.45f, 0.3f), lib, false);
             // living room: the fire burns on the sofa at (2.6, 1.9), top ~0.85 m
-            var sofa = PlaceGo(cat, furniture, "sofa_03", 2.6f, 1.9f, 0f, 0.82f);
-            if (sofa != null) HouseDetail.FitFootprint(sofa, 2.1f, 0.95f);
-            else if (!Place(cat, furniture, "sofa_02", 2.6f, 1.9f, 0f, 0.72f))
+            // sofa_02 stays: sofa_03 was tried in v4 but its fringe needs an opacity map and rendered as a solid slab
+            if (!Place(cat, furniture, "sofa_02", 2.6f, 1.9f, 0f, 0.72f))
                 Box(furniture, "Sofa", new Vector3(2.6f, 0.4f, 1.9f), new Vector3(2.0f, 0.8f, 0.9f), new Color(0.3f, 0.15f, 0.1f), lib);
             Place(cat, furniture, "coffee_table_round_01", 2.0f, 3.1f, 0f, 0.45f);
             if (Place(cat, furniture, "small_wooden_table_01", 3.7f, 4.62f, 180f, 0.53f))
@@ -296,11 +301,17 @@ namespace MM806.Runtime
                     Box(furniture, "Books", new Vector3(0.3f, 0.32f + i * 0.45f, 3.4f), new Vector3(0.22f, 0.24f, 0.78f), i % 2 == 0 ? new Color(0.5f, 0.2f, 0.18f) : new Color(0.2f, 0.3f, 0.42f), lib, false);
             }
             Place(cat, furniture, "ArmChair_01", 4.15f, 1.0f, -40f, 1.0f);
-            Place(cat, furniture, "potted_plant_02", 4.5f, 4.5f, 0f, 0.84f);
+            if (!Place(cat, furniture, "potted_plant_02", 4.5f, 4.5f, 0f, 0.84f)) Place(cat, furniture, "potted_plant_04", 4.5f, 4.5f, 0f, 0.8f);
             Place(cat, furniture, "fire_alarm", 6.9f, 5.8f, -90f, 0.15f, 1.45f);
             Box(furniture, "Bathtub", new Vector3(10.8f, 0.3f, 1.2f), new Vector3(1.8f, 0.6f, 0.8f), Color.white, lib);
             Box(furniture, "BathroomDoorPainted", new Vector3(6.92f, DoorHeight / 2, 2.5f), new Vector3(0.02f, DoorHeight, 0.9f), DoorColor * 0.8f, lib, false);
-            Place(cat, env, "fire_hydrant", 6.5f, -5.1f, 0f, 0.8f, 0.1f);
+            if (!Place(cat, env, "fire_hydrant", 6.5f, -5.1f, 0f, 0.8f, 0.1f))
+            {
+                var red = new Color(0.72f, 0.1f, 0.08f);
+                Box(env, "Hydrant", new Vector3(6.5f, 0.42f, -5.1f), new Vector3(0.24f, 0.64f, 0.24f), red, lib, false);
+                Box(env, "HydrantCap", new Vector3(6.5f, 0.78f, -5.1f), new Vector3(0.18f, 0.1f, 0.18f), red, lib, false);
+                Box(env, "HydrantNozzles", new Vector3(6.5f, 0.56f, -5.1f), new Vector3(0.42f, 0.09f, 0.09f), new Color(0.6f, 0.08f, 0.06f), lib, false);
+            }
             Place(cat, env, "planter_box_02", 3.7f, -0.6f, 0f, 0.45f);
             Place(cat, env, "planter_box_02", 0.6f, -0.6f, 0f, 0.45f);
 
@@ -354,6 +365,9 @@ namespace MM806.Runtime
 
             // room lights are added by EvacuationGame from h.lamps (one per fixture)
             Debug.Log("[MM806] placed models: " + PlacedLog);
+#if UNITY_EDITOR
+            if (!UnityEditor.SessionState.GetBool("MM806_NoBatch", false))   // perf comparison runs only
+#endif
             CombineStatic(h);
             return h;
         }

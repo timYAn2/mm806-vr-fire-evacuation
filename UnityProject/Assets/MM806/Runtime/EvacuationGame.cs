@@ -98,6 +98,7 @@ namespace MM806.Runtime
         public Button3D CloseMapButton { get { return mapButton; } }   // the belt button is the only close control
         public string TutorialStepNow { get { return state == UiState.Tutorial ? CurrentStep : ""; } }
         public bool InEvacuation { get { return state == UiState.Evacuation; } }
+        public float SecondsSinceAlarm { get { return session != null && session.AlarmTime.HasValue ? (float)(T() - session.AlarmTime.Value) : 0f; } }
         public bool ShowingFeedback { get { return state == UiState.Feedback && feedbackShowAt < 0; } }
         public bool InBriefing { get { return state == UiState.Briefing; } }
         public void AutomationBegin(string condition) { BeginSession(condition); }
@@ -122,6 +123,11 @@ namespace MM806.Runtime
                 QualitySettings.vSyncCount = 0;
             }
 
+            // phones start on the Low tier (no fire shadow, one pixel light, lighter models); the facilitator can switch
+            if (Application.isMobilePlatform) Quality.High = false;
+#if UNITY_EDITOR
+            if (UnityEditor.SessionState.GetBool("MM806_Low", false)) Quality.High = false;   // perf comparison runs
+#endif
             house = HouseBuilder.Build(layout, lib, transform);
             hazards = new GameObject("Hazards").AddComponent<HazardEffects>();
             hazards.transform.SetParent(transform, false);

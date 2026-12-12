@@ -75,7 +75,7 @@ for e in L['edges']:
         obst=walls+furn+[leaf(door,True)]+[leaf(dd,False) for dd in L['doors'] if dd['id']!=door['id']]
         clip=[o[6] for o in walls+furn+vis if not(o[1]<mb[0] or o[0]>mb[1] or o[5]<mb[4] or o[4]>mb[5] or o[3]<0.0 or o[2]>0.06) and abs(mx-(o[0]+o[1])/2)<0.3+(o[1]-o[0])/2 and abs(mz-(o[4]+o[5])/2)<0.3+(o[5]-o[4])/2]
         out=[]
-        for eh in (1.2,1.45,1.6):
+        for eh in (0.9,1.2,1.45,1.6):   # 0.9 = STAY LOW (v4)
             eye=(N[cur]['x'],eh,N[cur]['z'])
             ok=0;tot=0;okc=None;okvis=0;blockers={}
             pts=[(mx+a,y,mz+b) for a in [-.4,-.2,0,.2,.4] for b in [-.4,-.2,0,.2,.4] for y in [.05,.35,.65]]

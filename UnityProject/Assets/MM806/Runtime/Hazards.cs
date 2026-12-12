@@ -236,12 +236,12 @@ namespace MM806.Runtime
                 var L = new SmokeLayer
                 {
                     room = room.name, rect = rect,
-                    delay = fireRoom ? 0f : 4f + dist * 3.5f,
-                    duration = fireRoom ? 55f : 70f + dist * 7f,
-                    minH = fireRoom ? 1.15f : Mathf.Lerp(1.5f, 1.9f, Mathf.Clamp01(dist / 9f)),
+                    delay = fireRoom ? 0f : 3f + dist * 2.5f,
+                    duration = fireRoom ? 40f : 45f + dist * 5f,
+                    minH = fireRoom ? 1.15f : Mathf.Lerp(1.45f, 1.8f, Mathf.Clamp01(dist / 9f)),
                 };
-                L.a = LayerSheet(root, "SmokeLayer_" + room.name, rect, layerMat, new Color(0.17f, 0.165f, 0.16f, 0.62f), 0f, out L.ra);
-                L.b = LayerSheet(root, "SmokeLayer2_" + room.name, rect, layerMat, new Color(0.22f, 0.21f, 0.2f, 0.45f), 0.37f, out L.rb);
+                L.a = LayerSheet(root, "SmokeLayer_" + room.name, rect, layerMat, new Color(0.15f, 0.145f, 0.14f, 0.8f), 0f, out L.ra);
+                L.b = LayerSheet(root, "SmokeLayer2_" + room.name, rect, layerMat, new Color(0.2f, 0.19f, 0.18f, 0.6f), 0.37f, out L.rb);
                 layers.Add(L);
             }
 

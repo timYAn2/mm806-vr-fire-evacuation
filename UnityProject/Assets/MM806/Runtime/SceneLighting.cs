@@ -167,7 +167,7 @@ namespace MM806.Runtime
 
         void ApplyQuality()
         {
-            QualitySettings.pixelLightCount = Quality.High ? 4 : 2;
+            QualitySettings.pixelLightCount = Quality.High ? 3 : 1;   // each extra pixel light re-draws the objects it touches (forward add pass)
             QualitySettings.shadows = Quality.High ? ShadowQuality.All : ShadowQuality.Disable;
         }
 

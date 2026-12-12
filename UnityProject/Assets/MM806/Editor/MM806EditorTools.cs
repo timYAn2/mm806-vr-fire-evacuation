@@ -160,6 +160,8 @@ namespace MM806.EditorTools
             var args = System.Environment.GetCommandLineArgs();
             int i = System.Array.IndexOf(args, "-tourDir");
             if (i >= 0 && i + 1 < args.Length) SessionState.SetString("MM806_TourDir", args[i + 1]);
+            SessionState.SetBool("MM806_NoBatch", System.Array.IndexOf(args, "-noBatch") >= 0);
+            SessionState.SetBool("MM806_Low", System.Array.IndexOf(args, "-lowQuality") >= 0);
             CreateSceneNoPrompt();
             EditorSceneManager.OpenScene(ScenePath);
             SessionState.SetBool("MM806_ExitAfterWalkthrough", true);

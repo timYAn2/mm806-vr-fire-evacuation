@@ -1,0 +1,10 @@
+03_J1_hallway batches=0 setpass=1212 draws=0 tris=1558967 verts=1291585 stereo=False nobatch=False
+04_J2_kitchen batches=0 setpass=855 draws=0 tris=550409 verts=637326 stereo=False nobatch=False
+05_living_fire batches=0 setpass=772 draws=0 tris=518492 verts=616409 stereo=False nobatch=False
+06_hot_door batches=0 setpass=1044 draws=0 tris=1506520 verts=1281787 stereo=False nobatch=False
+07_mudroom batches=0 setpass=619 draws=0 tris=128354 verts=324284 stereo=False nobatch=False
+08_back_outside batches=0 setpass=1098 draws=0 tris=1141953 verts=1036652 stereo=False nobatch=False
+09_assembly batches=0 setpass=1604 draws=0 tris=2391712 verts=1930843 stereo=False nobatch=False
+11_stereo_J2 batches=0 setpass=1609 draws=0 tris=813538 verts=1043038 stereo=True nobatch=False
+13_late_smoke_standing batches=0 setpass=833 draws=0 tris=784223 verts=787410 stereo=False nobatch=False
+gc_alloc_per_frame frames=300 zero_frames=0 mean_bytes=8577 max_bytes=8679 valid=True
