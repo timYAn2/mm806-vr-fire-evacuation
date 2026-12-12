@@ -61,6 +61,7 @@ namespace MM806.EditorTools
             lib.overlay = Mat("M_Overlay", MaterialLibrary.OverlayShaders);
             lib.overlayText = Mat("M_OverlayText", MaterialLibrary.OverlayTextShaders);
             lib.lensComposite = Mat("M_LensComposite", new[] { "MM806/LensComposite" });
+            lib.skybox = Mat("M_Skybox", new[] { "Skybox/Cubemap" });
             go.AddComponent<EvacuationGame>();
             EditorSceneManager.SaveScene(scene, ScenePath);
 

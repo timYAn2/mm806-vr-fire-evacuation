@@ -17,6 +17,7 @@ namespace MM806.Runtime
         public Material overlay;          // UI panels, buttons, reticle, fade (MM806/OverlayColor, drawn on top)
         public Material overlayText;      // TextMesh labels (MM806/OverlayText, drawn after overlay)
         public Material lensComposite;    // keeps MM806/LensComposite in player builds (two-lens stereo view)
+        public Material skybox;           // Skybox/Cubemap (night HDRI assigned at runtime)
 
         public static MaterialLibrary Instance { get; private set; }
         static Material sharedText;
@@ -58,6 +59,7 @@ namespace MM806.Runtime
             if (particleAdditive == null) particleAdditive = new Material(FindFirst(ParticleAddShaders)) { name = "MM806_Fire_runtime" };
             if (overlay == null) overlay = new Material(FindFirst(OverlayShaders)) { name = "MM806_Overlay_runtime" };
             if (overlayText == null) overlayText = new Material(FindFirst(OverlayTextShaders)) { name = "MM806_OverlayText_runtime" };
+            if (skybox == null) { var sh = Shader.Find("Skybox/Cubemap"); if (sh != null) skybox = new Material(sh) { name = "MM806_Skybox_runtime" }; }
             Instance = this;
             sharedText = null;
         }

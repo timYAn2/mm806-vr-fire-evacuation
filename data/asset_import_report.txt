@@ -1,22 +1,56 @@
 MISSING kenney_furniture-kit.zip: download it from https://kenney.nl/assets/furniture-kit in a browser and place it in _downloads/
 MISSING kenney_particle-pack.zip: download it from https://kenney.nl/assets/particle-pack in a browser and place it in _downloads/
-downloaded WoodFloor041_1K-JPG.zip (6245 KB) from https://ambientcg.com/get?file=WoodFloor041_1K-JPG.zip
-downloaded Tiles101_1K-JPG.zip (5803 KB) from https://ambientcg.com/get?file=Tiles101_1K-JPG.zip
-downloaded PaintedPlaster017_1K-JPG.zip (4610 KB) from https://ambientcg.com/get?file=PaintedPlaster017_1K-JPG.zip
-downloaded Bricks076C_1K-JPG.zip (8829 KB) from https://ambientcg.com/get?file=Bricks076C_1K-JPG.zip
-downloaded Grass004_1K-JPG.zip (10745 KB) from https://ambientcg.com/get?file=Grass004_1K-JPG.zip
-downloaded Asphalt025C_1K-JPG.zip (8227 KB) from https://ambientcg.com/get?file=Asphalt025C_1K-JPG.zip
-downloaded PavingStones092_1K-JPG.zip (8803 KB) from https://ambientcg.com/get?file=PavingStones092_1K-JPG.zip
-downloaded Fabric026_1K-JPG.zip (7833 KB) from https://ambientcg.com/get?file=Fabric026_1K-JPG.zip
+cached WoodFloor041_2K-JPG.zip
+cached Tiles101_2K-JPG.zip
+cached PaintedPlaster017_2K-JPG.zip
+cached Bricks076C_2K-JPG.zip
+cached Grass004_2K-JPG.zip
+cached Asphalt025C_2K-JPG.zip
+cached PavingStones092_2K-JPG.zip
+cached Fabric026_2K-JPG.zip
+cached Wood049_2K-JPG.zip
+cached PaintedWood005_2K-JPG.zip
+cached Marble012_2K-JPG.zip
+cached Carpet016_2K-JPG.zip
+cached WoodSiding008_2K-JPG.zip
+cached RoofingTiles013A_2K-JPG.zip
+cached Concrete034_2K-JPG.zip
+cached unitylabs_Flame02.zip
+cached unitylabs_WispySmoke01.zip
+cached street_lamp_1k.hdr
 skip kenney furniture-kit (zip not in _downloads)
 skip kenney particle-pack (zip not in _downloads)
 ambientCG WoodFloor041 (wood floor)
 ambientCG Tiles101 (kitchen and bathroom tiles)
 ambientCG PaintedPlaster017 (interior walls)
-ambientCG Bricks076C (exterior walls)
+ambientCG Bricks076C (brick (neighbour house, chimney))
 ambientCG Grass004 (lawn)
-ambientCG Asphalt025C (street)
+ambientCG Asphalt025C (street and driveway)
 ambientCG PavingStones092 (paths)
 ambientCG Fabric026 (sofa and bed fabric)
-catalog: 0 models; flame=none smoke=none
-catalog: 19 models; flame=none smoke=none
+ambientCG Wood049 (door leaves)
+ambientCG PaintedWood005 (skirting, door and window frames, cabinets)
+ambientCG Marble012 (kitchen counter top)
+ambientCG Carpet016 (rugs)
+ambientCG WoodSiding008 (exterior siding)
+ambientCG RoofingTiles013A (roof)
+ambientCG Concrete034 (sidewalk, porch, curb)
+flipbook Flame02_16x4.tga
+flipbook WispySmoke01_8x8.tga
+HDRI street_lamp_1k.hdr
+baked gloss map WoodFloor041
+baked gloss map Tiles101
+baked gloss map PaintedPlaster017
+baked gloss map Bricks076C
+baked gloss map Grass004
+baked gloss map Asphalt025C
+baked gloss map PavingStones092
+baked gloss map Fabric026
+baked gloss map Wood049
+baked gloss map PaintedWood005
+baked gloss map Marble012
+baked gloss map Carpet016
+baked gloss map WoodSiding008
+baked gloss map RoofingTiles013A
+baked gloss map Concrete034
+catalog: 19 models; sheets=True/True hdri=True; flame=none smoke=none

@@ -20,6 +20,16 @@ MonoBehaviour:
   asphalt: {fileID: 2100000, guid: a9ee2b0ff766043cb8ea746622657a9c, type: 2}
   paving: {fileID: 2100000, guid: 453a88bfa9b064fc28bf87ccf52f2776, type: 2}
   fabric: {fileID: 2100000, guid: 2fa33b9a320344a50807f012f6ab4a69, type: 2}
+  door: {fileID: 2100000, guid: 26cf24d14cc8140d2aebef6d501936f4, type: 2}
+  paintedWood: {fileID: 2100000, guid: 727e67fa742b344e9961e26828cdb8fa, type: 2}
+  counterStone: {fileID: 2100000, guid: 463afce2cae764e7492e340c9615cff9, type: 2}
+  carpet: {fileID: 2100000, guid: 69547bdff941443438fc53dbe041e731, type: 2}
+  siding: {fileID: 2100000, guid: 0c21ff5bff58046b3b5397b2712a9606, type: 2}
+  roof: {fileID: 2100000, guid: 24c6b08be60b845dfb15bd07a610f7c8, type: 2}
+  concrete: {fileID: 2100000, guid: 2f89afa5c44c74c5bba994106e8a443a, type: 2}
+  flameSheet: {fileID: 2800000, guid: 7cc3a3e7a883041f18d88910ce6e592b, type: 3}
+  smokeSheet: {fileID: 2800000, guid: d5e62c67db38244dc815aa28a3803587, type: 3}
+  skyHdri: {fileID: 8900000, guid: 19aa5ed2a3b25457c903181b2930bc2f, type: 3}
   models:
   - key: ArmChair_01
     prefab: {fileID: 919132149155446097, guid: a53a9ed7da03b4ec6a69aec9a0814351, type: 3}
@@ -36,6 +46,11 @@ MonoBehaviour:
     material: {fileID: 2100000, guid: 503e0187e87694e709a735f3e80bf4fd, type: 2}
     materials:
     - {fileID: 2100000, guid: 503e0187e87694e709a735f3e80bf4fd, type: 2}
+  - key: covered_car
+    prefab: {fileID: 919132149155446097, guid: 6f6f84d1aaa0f4911ba15ee3a6133f76, type: 3}
+    material: {fileID: 2100000, guid: ac8b8ddbc495e414f86aadb3df350a8a, type: 2}
+    materials:
+    - {fileID: 2100000, guid: ac8b8ddbc495e414f86aadb3df350a8a, type: 2}
   - key: dining_chair_02
     prefab: {fileID: 919132149155446097, guid: 7a4ad90e0917e41029ff620d1818af71, type: 3}
     material: {fileID: 2100000, guid: 3af2862233d35448c9edcab154bc9a85, type: 2}
@@ -56,6 +71,20 @@ MonoBehaviour:
     material: {fileID: 2100000, guid: 1faead18f628b4d41aa925b532b42661, type: 2}
     materials:
     - {fileID: 2100000, guid: 1faead18f628b4d41aa925b532b42661, type: 2}
+  - key: exterior_aircon_unit
+    prefab: {fileID: 919132149155446097, guid: 9e7cf91af3d3741479a21c7b331d3bbb, type: 3}
+    material: {fileID: 0}
+    materials:
+    - {fileID: 2100000, guid: c85e7e24c05be4629913c12ef4746dca, type: 2}
+    - {fileID: 2100000, guid: a3dec2c9d39e74da7976bd1109fb3cc1, type: 2}
+    - {fileID: 2100000, guid: 2c83d793e1857490a896dc6d0066bd28, type: 2}
+    - {fileID: 2100000, guid: 17836db3d1f584022bd3a832d92ff278, type: 2}
+  - key: fancy_picture_frame_01
+    prefab: {fileID: 919132149155446097, guid: 351b25136a71b43b1953c81d65fa52fb, type: 3}
+    material: {fileID: 0}
+    materials:
+    - {fileID: 2100000, guid: d72c3336a6ecf475dadf749d0614c685, type: 2}
+    - {fileID: 2100000, guid: 0afbc1c5a4ffd4e8f800fa28688d7eba, type: 2}
   - key: fire_alarm
     prefab: {fileID: 919132149155446097, guid: 487238bf2e774441c9ab52c79e468580, type: 3}
     material: {fileID: 2100000, guid: 23dcd86e2595947d99710940a7ffb025, type: 2}
@@ -67,6 +96,23 @@ MonoBehaviour:
     materials:
     - {fileID: 2100000, guid: c8e37762319b84f5b91a046a7f0b5d12, type: 2}
     - {fileID: 2100000, guid: 1313412d0bfe84d55bcc9cde9d96fb06, type: 2}
+  - key: garden_hose_wall_mounted_01
+    prefab: {fileID: 919132149155446097, guid: ef1f2ef0750f045a580c9d9e0ce59c80, type: 3}
+    material: {fileID: 2100000, guid: 97ef813d83ad24736bc01239bdf796f0, type: 2}
+    materials:
+    - {fileID: 2100000, guid: 97ef813d83ad24736bc01239bdf796f0, type: 2}
+  - key: hanging_picture_frame_01
+    prefab: {fileID: 919132149155446097, guid: b296b3c39635b4bfd97d776f89d6e407, type: 3}
+    material: {fileID: 0}
+    materials:
+    - {fileID: 2100000, guid: 82e0b79d3ae634466aa1f5ed57b065c3, type: 2}
+    - {fileID: 2100000, guid: 82e264b442d424056a58e68c7d899f15, type: 2}
+  - key: hanging_picture_frame_02
+    prefab: {fileID: 919132149155446097, guid: 0f9775026beb446a497def5ce827fae0, type: 3}
+    material: {fileID: 0}
+    materials:
+    - {fileID: 2100000, guid: 51f20146b2e4f409daabfa2745e4f6d7, type: 2}
+    - {fileID: 2100000, guid: 8d622b3fe0a45442698a3c56be32928c, type: 2}
   - key: korean_fire_extinguisher_01
     prefab: {fileID: 919132149155446097, guid: 5486d6df7c2c040b7a1650bdff894eb3, type: 3}
     material: {fileID: 0}
@@ -74,6 +120,28 @@ MonoBehaviour:
     - {fileID: 2100000, guid: a1e6644ec66434ce1ab11fa82170bc50, type: 2}
     - {fileID: 2100000, guid: 7f587975116ac4a0cb335dbc64ee2799, type: 2}
     - {fileID: 2100000, guid: 79df6366266454ab080b8ad512e4398a, type: 2}
+  - key: metal_trash_can
+    prefab: {fileID: 919132149155446097, guid: adbfb5967b18c4b27b1f6290aa4dec6e, type: 3}
+    material: {fileID: 0}
+    materials:
+    - {fileID: 2100000, guid: 68b33a7aec59548e386d7b0ccefaa04d, type: 2}
+    - {fileID: 2100000, guid: 74e41fb187b3349589b0190772f2fa06, type: 2}
+  - key: modern_ceiling_lamp_01
+    prefab: {fileID: 919132149155446097, guid: 8e3ccf1cd765c459abe0e6b164907617, type: 3}
+    material: {fileID: 2100000, guid: f877b57ebe92e4c74b70e7f53f26248f, type: 2}
+    materials:
+    - {fileID: 2100000, guid: f877b57ebe92e4c74b70e7f53f26248f, type: 2}
+  - key: outdoor_table_chair_set_01
+    prefab: {fileID: 919132149155446097, guid: 0ea37343d6c264db1bf5c732614ab73b, type: 3}
+    material: {fileID: 0}
+    materials:
+    - {fileID: 2100000, guid: 54cef8676111547ff8a9f51330aa60cb, type: 2}
+    - {fileID: 2100000, guid: 18b641b2ffe974d868c801858d39fa75, type: 2}
+  - key: planter_box_01
+    prefab: {fileID: 919132149155446097, guid: e240c9f13a9c043bdae0a5795016a848, type: 3}
+    material: {fileID: 2100000, guid: 2c29976dda7bd41c1ad594d6d022f4a0, type: 2}
+    materials:
+    - {fileID: 2100000, guid: 2c29976dda7bd41c1ad594d6d022f4a0, type: 2}
   - key: planter_box_02
     prefab: {fileID: 919132149155446097, guid: e0c128748b2b4411eaecae74ef66c482, type: 3}
     material: {fileID: 2100000, guid: ebe408bc75d2148f88681675990d933c, type: 2}
@@ -85,6 +153,32 @@ MonoBehaviour:
     materials:
     - {fileID: 2100000, guid: 271b5a40c53b842bda33598a1d77c566, type: 2}
     - {fileID: 2100000, guid: 6f3a13627a0284b99a51fb274f1ff3b1, type: 2}
+  - key: potted_plant_04
+    prefab: {fileID: 919132149155446097, guid: 6b960d919d56f4e6dbfea70487d4b5d9, type: 3}
+    material: {fileID: 2100000, guid: 362db8b6849c944269ef8a2e471885b5, type: 2}
+    materials:
+    - {fileID: 2100000, guid: 362db8b6849c944269ef8a2e471885b5, type: 2}
+  - key: rubber_boots
+    prefab: {fileID: 919132149155446097, guid: e0ec594924a2340708494436020249cc, type: 3}
+    material: {fileID: 0}
+    materials:
+    - {fileID: 2100000, guid: 77970c8451a6b4f248b01cd4fba21d88, type: 2}
+    - {fileID: 2100000, guid: 49899ed2e142d4967b5324b1ad0b6f70, type: 2}
+  - key: security_light
+    prefab: {fileID: 919132149155446097, guid: a4559745346314a0da5db56cf1d581b4, type: 3}
+    material: {fileID: 2100000, guid: c42476405449e4f838a3c47ac062a3fb, type: 2}
+    materials:
+    - {fileID: 2100000, guid: c42476405449e4f838a3c47ac062a3fb, type: 2}
+  - key: shrub_03
+    prefab: {fileID: 919132149155446097, guid: d0d716d8f34734458beabc82a6eb96fd, type: 3}
+    material: {fileID: 2100000, guid: 925a63edabcd24a90bf3466eefebfa51, type: 2}
+    materials:
+    - {fileID: 2100000, guid: 925a63edabcd24a90bf3466eefebfa51, type: 2}
+  - key: side_table_01
+    prefab: {fileID: 919132149155446097, guid: ec1c7e0931b77469ebe4c84980825668, type: 3}
+    material: {fileID: 2100000, guid: 8d7773a3e04174a8f9c0cca23ad61086, type: 2}
+    materials:
+    - {fileID: 2100000, guid: 8d7773a3e04174a8f9c0cca23ad61086, type: 2}
   - key: small_wooden_table_01
     prefab: {fileID: 919132149155446097, guid: 691af0be5984f4e1297b2599b3a63565, type: 3}
     material: {fileID: 2100000, guid: 651a620de3ea64bc3a419f2de4b716e9, type: 2}
@@ -95,6 +189,16 @@ MonoBehaviour:
     material: {fileID: 2100000, guid: 7948c7d3145dd43ac964be96747a7926, type: 2}
     materials:
     - {fileID: 2100000, guid: 7948c7d3145dd43ac964be96747a7926, type: 2}
+  - key: sofa_03
+    prefab: {fileID: 919132149155446097, guid: d0bd27ee942da4bc1af457544f7b7f7d, type: 3}
+    material: {fileID: 2100000, guid: 81d664b11e4ae46c2aaa826ece78e666, type: 2}
+    materials:
+    - {fileID: 2100000, guid: 81d664b11e4ae46c2aaa826ece78e666, type: 2}
+  - key: steel_frame_shelves_01
+    prefab: {fileID: 919132149155446097, guid: 4df69db4763ea4c0cb6493a2f407264b, type: 3}
+    material: {fileID: 2100000, guid: c5883ea93c57144f8904f42f60c22887, type: 2}
+    materials:
+    - {fileID: 2100000, guid: c5883ea93c57144f8904f42f60c22887, type: 2}
   - key: street_lamp_02
     prefab: {fileID: 919132149155446097, guid: 51e0538d929794dfc875a50fdbcad7a0, type: 3}
     material: {fileID: 2100000, guid: af16ccceac4f0471eb808532a3c12785, type: 2}
@@ -105,21 +209,51 @@ MonoBehaviour:
     material: {fileID: 2100000, guid: 5a10c60ceba83496da16b6c3d7fc13a4, type: 2}
     materials:
     - {fileID: 2100000, guid: 5a10c60ceba83496da16b6c3d7fc13a4, type: 2}
+  - key: television_02
+    prefab: {fileID: 919132149155446097, guid: 6f3b397acf5d54b07866bcbf8bf56812, type: 3}
+    material: {fileID: 2100000, guid: 13a7971f583e74028bd34921b5331f61, type: 2}
+    materials:
+    - {fileID: 2100000, guid: 13a7971f583e74028bd34921b5331f61, type: 2}
+  - key: throw_pillows_01
+    prefab: {fileID: 919132149155446097, guid: cf63ea4a04a7649b3933d38c046084db, type: 3}
+    material: {fileID: 2100000, guid: c04ad7ab35c254187b42f18139e74c6b, type: 2}
+    materials:
+    - {fileID: 2100000, guid: c04ad7ab35c254187b42f18139e74c6b, type: 2}
+  - key: trashbag
+    prefab: {fileID: 919132149155446097, guid: 2ac74c86c3f7f4c40b076790fa9a0362, type: 3}
+    material: {fileID: 2100000, guid: 74bb7d30390484e8da0172697bdab4ac, type: 2}
+    materials:
+    - {fileID: 2100000, guid: 74bb7d30390484e8da0172697bdab4ac, type: 2}
   - key: vintage_day_bed
     prefab: {fileID: 919132149155446097, guid: 7f0915b86c994424f8c61b92778b37de, type: 3}
     material: {fileID: 2100000, guid: cbea5e671583c4b2f818ff188ca0a55c, type: 2}
     materials:
     - {fileID: 2100000, guid: cbea5e671583c4b2f818ff188ca0a55c, type: 2}
+  - key: vintage_electric_kettle
+    prefab: {fileID: 919132149155446097, guid: 945edee289ce3456fbd26c26cb419781, type: 3}
+    material: {fileID: 2100000, guid: 93d3a69954e4d4421b8041ad90ceb2b1, type: 2}
+    materials:
+    - {fileID: 2100000, guid: 93d3a69954e4d4421b8041ad90ceb2b1, type: 2}
   - key: vintage_microwave
     prefab: {fileID: 919132149155446097, guid: 804d8fd826b2946c0b86f516dac3b32e, type: 3}
     material: {fileID: 2100000, guid: 4729eb9c0c5f344148accc830874621b, type: 2}
     materials:
     - {fileID: 2100000, guid: 4729eb9c0c5f344148accc830874621b, type: 2}
+  - key: wall_clock
+    prefab: {fileID: 919132149155446097, guid: cc0b512ee719c4215a8454ed768b6d9f, type: 3}
+    material: {fileID: 2100000, guid: cc787180488b14fbdb2e79b9c3831684, type: 2}
+    materials:
+    - {fileID: 2100000, guid: cc787180488b14fbdb2e79b9c3831684, type: 2}
   - key: wooden_bookshelf_worn
     prefab: {fileID: 919132149155446097, guid: b7991e35a85d04fcfbbe99bae875d8db, type: 3}
     material: {fileID: 2100000, guid: e1361421632c24cbd81e3baf5d022e37, type: 2}
     materials:
     - {fileID: 2100000, guid: e1361421632c24cbd81e3baf5d022e37, type: 2}
+  - key: wooden_cutting_board
+    prefab: {fileID: 919132149155446097, guid: 35d8a2f696a12470b9e2344fe0f8118a, type: 3}
+    material: {fileID: 2100000, guid: 76d0ab19d1bf14b3db1158e453becca1, type: 2}
+    materials:
+    - {fileID: 2100000, guid: 76d0ab19d1bf14b3db1158e453becca1, type: 2}
   flameSprite: {fileID: 0}
   flameSprite2: {fileID: 0}
   smokeSprite: {fileID: 0}

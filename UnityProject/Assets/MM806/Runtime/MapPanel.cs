@@ -216,12 +216,33 @@ namespace MM806.Runtime
             you.gameObject.SetActive(!practice);
             youLabel.gameObject.SetActive(!practice);
             var rot = Quaternion.Euler(0, head.eulerAngles.y, 0);
-            transform.position = head.position + rot * new Vector3(0, 0.0f, 1.05f);
+            slideTarget = head.position + rot * new Vector3(0, 0.0f, 1.05f);
             transform.rotation = rot * Quaternion.Euler(12f, 0, 0);
-            gameObject.SetActive(true);
+            if (!gameObject.activeSelf)
+            {
+                // fresh open: slide up from belt height and pop in
+                slideT = 0f;
+                transform.position = slideTarget + Vector3.down * SlideDrop;
+                gameObject.SetActive(true);
+                UiAnim.Pop(transform);
+            }
+            else if (slideT < 0f) transform.position = slideTarget;   // re-anchored while open: no slide
         }
 
-        public void Hide() { gameObject.SetActive(false); }
+        public void Hide() { slideT = -1f; gameObject.SetActive(false); }
+
+        const float SlideSeconds = 0.25f, SlideDrop = 0.3f;
+        Vector3 slideTarget;
+        float slideT = -1f;      // < 0: not sliding
+
+        void Update()
+        {
+            if (slideT < 0f) return;
+            slideT += Time.unscaledDeltaTime;
+            float k = slideT / SlideSeconds;
+            if (k >= 1f) { transform.position = slideTarget; slideT = -1f; return; }
+            transform.position = slideTarget + Vector3.down * (SlideDrop * (1f - Ease.OutCubic(k)));
+        }
 
         public void UpdateYouAreHere(Vector3 worldPos, float worldYaw)
         {

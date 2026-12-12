@@ -42,7 +42,11 @@ namespace MM806.Runtime
         GazeInteractor gaze;
         MapPanel map;
         BeltFollower belt;
-        Button3D mapButton, exitButton;
+        Button3D mapButton, exitButton, lowButton;
+        SceneLighting lighting;
+        Button3D moveModeButton, qualityButton;
+        string lastPassedDoor = "", lastPassedFrom = "";
+        bool tutorialWasLow;
         Transform briefingPanel, feedbackPanel, readyPanel, waitPanel;
         TextMesh briefingStatus, feedbackTitle, feedbackBody, waitBody;
         Button3D startButton, modeButton;
@@ -89,6 +93,7 @@ namespace MM806.Runtime
         public PlayerRig Rig { get { return rig; } }
         public Button3D MapButton { get { return mapButton; } }
         public Button3D ExitButton { get { return exitButton; } }
+        public Button3D StayLowButton { get { return lowButton; } }
         public Button3D ReadyButton { get; private set; }
         public Button3D CloseMapButton { get { return mapButton; } }   // the belt button is the only close control
         public string TutorialStepNow { get { return state == UiState.Tutorial ? CurrentStep : ""; } }
@@ -117,14 +122,6 @@ namespace MM806.Runtime
                 QualitySettings.vSyncCount = 0;
             }
 
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.42f, 0.42f, 0.45f);
-            var sun = new GameObject("MM806_Sun").AddComponent<Light>();
-            sun.type = LightType.Directional;
-            sun.intensity = 0.9f;
-            sun.shadows = LightShadows.None;
-            sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
-
             house = HouseBuilder.Build(layout, lib, transform);
             hazards = new GameObject("Hazards").AddComponent<HazardEffects>();
             hazards.transform.SetParent(transform, false);
@@ -133,6 +130,11 @@ namespace MM806.Runtime
             rig = new GameObject("PlayerRig").AddComponent<PlayerRig>();
             rig.Build(lib);
             hazards.viewer = rig.Head;
+            lighting = new GameObject("Lighting").AddComponent<SceneLighting>();
+            lighting.transform.SetParent(transform, false);
+            lighting.Build(house, layout, lib, rig.Head);
+            hazards.lighting = lighting;
+            CastFireShadows();
             hud = rig.gameObject.AddComponent<Hud>();
             hud.Build(rig.Head);
             gaze = rig.gameObject.AddComponent<GazeInteractor>();
@@ -148,10 +150,13 @@ namespace MM806.Runtime
             var beltGo = new GameObject("Belt");
             belt = beltGo.AddComponent<BeltFollower>();
             belt.head = rig.Head;
-            mapButton = Button3D.Create(beltGo.transform, "MapButton", "MAP", new Vector3(-0.17f, 0, 0), new Vector2(0.3f, 0.1f), new Color(0.15f, 0.35f, 0.6f, 0.9f), lib);
+            mapButton = Button3D.Create(beltGo.transform, "MapButton", "MAP", new Vector3(-0.32f, 0, 0), new Vector2(0.28f, 0.1f), new Color(0.15f, 0.35f, 0.6f, 0.9f), lib);
             mapButton.hint = "Open / close the map";
             mapButton.onActivate = () => RequestMap(session != null && !session.MapOpen);
-            exitButton = Button3D.Create(beltGo.transform, "ExitButton", "EXIT", new Vector3(0.17f, 0, 0), new Vector2(0.3f, 0.1f), new Color(0.45f, 0.12f, 0.12f, 0.9f), lib);
+            lowButton = Button3D.Create(beltGo.transform, "StayLowButton", "STAY LOW", new Vector3(0f, 0, 0), new Vector2(0.28f, 0.1f), new Color(0.35f, 0.3f, 0.12f, 0.9f), lib);
+            lowButton.hint = "Crouch below the smoke / stand up";
+            lowButton.onActivate = ToggleLow;
+            exitButton = Button3D.Create(beltGo.transform, "ExitButton", "EXIT", new Vector3(0.32f, 0, 0), new Vector2(0.28f, 0.1f), new Color(0.45f, 0.12f, 0.12f, 0.9f), lib);
             exitButton.hint = "Keep looking to stop the session";
             exitButton.dwellSeconds = exitDwellSeconds;
             exitButton.onActivate = QuitSession;
@@ -175,6 +180,7 @@ namespace MM806.Runtime
                 kv.Value.onActivate = () => OnMarkerGaze(id);
             }
             WarmUp();
+            lighting.RenderProbeOnce();
             GoBriefing();
 #if UNITY_EDITOR
             if (UnityEditor.SessionState.GetBool("MM806_Walkthrough", false))
@@ -222,17 +228,48 @@ namespace MM806.Runtime
 
             // facilitator view: F key, or triple-tap the top-left corner of the phone screen
             TextMesh title;
-            briefingPanel = Panel("FacilitatorPanel", new Vector2(1.5f, 1.0f), out title, out briefingStatus, "Facilitator setup");
+            briefingPanel = Panel("FacilitatorPanel", new Vector2(1.5f, 1.3f), out title, out briefingStatus, "Facilitator setup");
             var c = new Color(0.15f, 0.35f, 0.55f, 0.95f);
-            Button3D.Create(briefingPanel, "CondMap", "A: map available", new Vector3(-0.36f, -0.12f, -0.01f), new Vector2(0.66f, 0.12f), c, lib).onActivate = () => SelectCondition(EvacuationSession.ConditionMap);
-            Button3D.Create(briefingPanel, "CondNoMap", "B: no map", new Vector3(0.36f, -0.12f, -0.01f), new Vector2(0.66f, 0.12f), c, lib).onActivate = () => SelectCondition(EvacuationSession.ConditionNoMap);
-            modeButton = Button3D.Create(briefingPanel, "Mode", "Mode: Study", new Vector3(0.45f, 0.33f, -0.01f), new Vector2(0.44f, 0.09f), new Color(0.3f, 0.3f, 0.36f, 0.95f), lib);
+            Button3D.Create(briefingPanel, "CondMap", "A: map available", new Vector3(-0.36f, 0.08f, -0.01f), new Vector2(0.66f, 0.12f), c, lib).onActivate = () => SelectCondition(EvacuationSession.ConditionMap);
+            Button3D.Create(briefingPanel, "CondNoMap", "B: no map", new Vector3(0.36f, 0.08f, -0.01f), new Vector2(0.66f, 0.12f), c, lib).onActivate = () => SelectCondition(EvacuationSession.ConditionNoMap);
+            modeButton = Button3D.Create(briefingPanel, "Mode", "Mode: Study", new Vector3(0.45f, 0.48f, -0.01f), new Vector2(0.44f, 0.09f), new Color(0.3f, 0.3f, 0.36f, 0.95f), lib);
             modeButton.onActivate = ToggleMode;
             var g = new Color(0.25f, 0.25f, 0.3f, 0.95f);
-            Button3D.Create(briefingPanel, "VolDown", "Volume -", new Vector3(-0.54f, -0.36f, -0.01f), new Vector2(0.3f, 0.1f), g, lib).onActivate = () => ChangeVolume(-0.1f);
-            Button3D.Create(briefingPanel, "VolUp", "Volume +", new Vector3(-0.2f, -0.36f, -0.01f), new Vector2(0.3f, 0.1f), g, lib).onActivate = () => ChangeVolume(0.1f);
-            Button3D.Create(briefingPanel, "TimeDown", "Time -15 s", new Vector3(0.2f, -0.36f, -0.01f), new Vector2(0.3f, 0.1f), g, lib).onActivate = () => ChangeTimeLimit(-15f);
-            Button3D.Create(briefingPanel, "TimeUp", "Time +15 s", new Vector3(0.54f, -0.36f, -0.01f), new Vector2(0.3f, 0.1f), g, lib).onActivate = () => ChangeTimeLimit(15f);
+            Button3D.Create(briefingPanel, "VolDown", "Volume -", new Vector3(-0.54f, -0.1f, -0.01f), new Vector2(0.3f, 0.1f), g, lib).onActivate = () => ChangeVolume(-0.1f);
+            Button3D.Create(briefingPanel, "VolUp", "Volume +", new Vector3(-0.2f, -0.1f, -0.01f), new Vector2(0.3f, 0.1f), g, lib).onActivate = () => ChangeVolume(0.1f);
+            Button3D.Create(briefingPanel, "TimeDown", "Time -15 s", new Vector3(0.2f, -0.1f, -0.01f), new Vector2(0.3f, 0.1f), g, lib).onActivate = () => ChangeTimeLimit(-15f);
+            Button3D.Create(briefingPanel, "TimeUp", "Time +15 s", new Vector3(0.54f, -0.1f, -0.01f), new Vector2(0.3f, 0.1f), g, lib).onActivate = () => ChangeTimeLimit(15f);
+            // lens calibration on the phone itself (saved in PlayerPrefs by the compositor)
+            Button3D.Create(briefingPanel, "LensIn", "Lens spacing -", new Vector3(-0.54f, -0.26f, -0.01f), new Vector2(0.3f, 0.1f), g, lib).onActivate = () => Lens(-1, 0);
+            Button3D.Create(briefingPanel, "LensOut", "Lens spacing +", new Vector3(-0.2f, -0.26f, -0.01f), new Vector2(0.3f, 0.1f), g, lib).onActivate = () => Lens(1, 0);
+            Button3D.Create(briefingPanel, "DistLess", "Distortion -", new Vector3(0.2f, -0.26f, -0.01f), new Vector2(0.3f, 0.1f), g, lib).onActivate = () => Lens(0, -1);
+            Button3D.Create(briefingPanel, "DistMore", "Distortion +", new Vector3(0.54f, -0.26f, -0.01f), new Vector2(0.3f, 0.1f), g, lib).onActivate = () => Lens(0, 1);
+            moveModeButton = Button3D.Create(briefingPanel, "MoveMode", "Move: smooth", new Vector3(-0.37f, -0.42f, -0.01f), new Vector2(0.64f, 0.1f), g, lib);
+            moveModeButton.onActivate = () => { rig.SetSmoothMove(!rig.smoothMove); UpdateBriefingText(); };
+            qualityButton = Button3D.Create(briefingPanel, "Quality", "Quality: High", new Vector3(0.37f, -0.42f, -0.01f), new Vector2(0.64f, 0.1f), g, lib);
+            qualityButton.onActivate = () => { Quality.High = !Quality.High; UpdateBriefingText(); };
+        }
+
+        void Lens(int separation, int distortion)
+        {
+            if (rig.Lens == null) return;
+            if (separation != 0) rig.Lens.AdjustSeparation(separation * rig.separationStep);
+            if (distortion != 0) rig.Lens.AdjustDistortion(distortion * rig.distortionStep);
+        }
+
+        /// <summary>Only the fire light casts a shadow (High tier): furniture in the burning room casts, floors and walls receive.</summary>
+        void CastFireShadows()
+        {
+            if (layout.fires.Length == 0) return;
+            var f = layout.fires[0];
+            var area = new Bounds(new Vector3(f.x, 1.3f, f.z), new Vector3(9f, 2.8f, 9f));
+            foreach (var r in house.root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r is ParticleSystemRenderer || !area.Intersects(r.bounds)) continue;
+                r.receiveShadows = true;
+                bool small = r.bounds.size.y < 2.2f && r.bounds.size.x < 4f && r.bounds.size.z < 4f;
+                r.shadowCastingMode = small ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
         }
 
         void BuildFeedbackPanel()
@@ -268,6 +305,11 @@ namespace MM806.Runtime
             pendingStepComplete = false;
             feedbackShowAt = -1f;
             hazards.StopAll();
+            lighting.ResetLights();
+            rig.SetLow(false);
+            if (lowButton != null) lowButton.SetText("STAY LOW");
+            if (house.neighbour != null) house.neighbour.waving = false;
+            hud.SetSmokeEdge(0f);
             hud.SetAlarm(false);
             hud.SetTimer("");
             map.Hide();
@@ -290,8 +332,8 @@ namespace MM806.Runtime
             facilitatorVisible = on;
             briefingPanel.gameObject.SetActive(on);
             waitPanel.gameObject.SetActive(!on);
-            if (on) PlaceInFront(briefingPanel, 1.7f, -0.1f);
-            else PlaceInFront(waitPanel, 1.7f, -0.05f);
+            if (on) { PlaceInFront(briefingPanel, 1.8f, -0.05f); UiAnim.Pop(briefingPanel); }
+            else { PlaceInFront(waitPanel, 1.7f, -0.05f); UiAnim.Pop(waitPanel); }
             startButton.SetVisible(pendingCondition != null);
             waitBody.text = pendingCondition == null
                 ? "Sit comfortably and look around.\nThe facilitator will start the session."
@@ -317,6 +359,8 @@ namespace MM806.Runtime
         {
             if (briefingStatus == null) return;
             if (modeButton != null) modeButton.SetText(showScoreToParticipant ? "Mode: Demo" : "Mode: Study");
+            if (moveModeButton != null) moveModeButton.SetText(rig.smoothMove ? "Move: smooth" : "Move: instant");
+            if (qualityButton != null) qualityButton.SetText(Quality.High ? "Quality: High" : "Quality: Low (phone fallback)");
             briefingStatus.text = string.Format(CultureInfo.InvariantCulture,
                 "Time limit: {0:0} s     Alarm volume: {1:0}%\nDevice: {2}   {3}\nNext: {4}   (keys 1 / 2, F hides this panel)",
                 timeLimitS, hazards.Volume * 100f, SystemInfo.deviceModel, rig.Stereo ? "stereo (headset)" : "desktop view",
@@ -333,11 +377,14 @@ namespace MM806.Runtime
             session.Logged += OnLogged;
             t0 = Time.unscaledTimeAsDouble;
             startMs.Clear(); startT.Clear(); startPhase.Clear(); doorTouchedAt.Clear();
+            lastPassedDoor = ""; lastPassedFrom = ""; tutorialWasLow = false;
+            rig.SetLow(false);
+            hazards.viewerLow = false;
             session.Begin(T());
             session.LogRuntime("CONFIG", "runtime", string.Format(CultureInfo.InvariantCulture,
-                "app={0};unity={1};platform={2};device={3};stereo={4};dwell_s={5:0.00};volume={6:0.00}",
+                "app={0};unity={1};platform={2};device={3};stereo={4};dwell_s={5:0.00};volume={6:0.00};quality={7};move={8}",
                 Application.version, Application.unityVersion, Application.platform, SystemInfo.deviceModel.Replace(";", " "),
-                rig.Stereo ? 1 : 0, dwellSeconds, hazards.Volume), T());
+                rig.Stereo ? 1 : 0, dwellSeconds, hazards.Volume, Quality.High ? "high" : "low", rig.smoothMove ? "smooth" : "instant"), T());
             Debug.Log("[MM806] Session " + id + " (" + condition + ") logging to " + lastLogPath);
 
             briefingPanel.gameObject.SetActive(false);
@@ -346,7 +393,7 @@ namespace MM806.Runtime
             traceT.Clear(); traceX.Clear(); traceZ.Clear(); traceYaw.Clear(); tracePhase.Clear(); traceNode.Clear();
             nextTraceAt = 0;
             tutorialSteps.Clear();
-            tutorialSteps.AddRange(new[] { "look_around", "move", "door" });
+            tutorialSteps.AddRange(new[] { "look_around", "move", "door", "low" });
             if (session.MapAllowed) tutorialSteps.Add("map");
             tutorialSteps.Add("return");
             tutorialSteps.Add("ready");
@@ -389,6 +436,9 @@ namespace MM806.Runtime
                 case "door":
                     hud.SetMessage("Doors work the same way. Look at the closet door:\nyou feel whether it is hot or cool. Keep looking to open it.");
                     break;
+                case "low":
+                    hud.SetMessage("Smoke rises, so the air is clearer near the floor.\nLook down at STAY LOW to crouch, then again to stand.");
+                    break;
                 case "map":
                     hud.SetMessage("Look down at MAP and keep looking to open a\npractice map. Close it the same way.");
                     break;
@@ -399,6 +449,7 @@ namespace MM806.Runtime
                     hud.SetMessage("When the alarm sounds, leave the house and go to the\nASSEMBLY POINT sign in front of the house. Look at READY.");
                     readyPanel.gameObject.SetActive(true);
                     PlaceInFront(readyPanel, 1.4f, -0.15f);
+                    UiAnim.Pop(readyPanel);
                     break;
             }
             // a step whose goal is already met (e.g. the participant walked back early) completes at once
@@ -436,6 +487,7 @@ namespace MM806.Runtime
                     rig.PlaceAt(HouseBuilder.NodePos(layout.Node(layout.start_node)), layout.start_yaw_deg);
                     belt.SnapNow();
                     hazards.StartAlarm();
+                    lighting.OnAlarm();
                     hud.SetAlarm(true);
                     hud.Toast("Get out of the house and go to the assembly point.", 5f);
                     state = UiState.Evacuation;
@@ -467,8 +519,14 @@ namespace MM806.Runtime
                     feedbackShowAt = Time.unscaledTime + 0.6f;
                     hud.SetAlarm(false);
                     hud.SetTimer("");
+                    hud.SetSmokeEdge(0f);
                     belt.gameObject.SetActive(false);
                     map.Hide();
+                    if (r.Value == EndReason.Arrived)
+                    {
+                        hazards.Arrived();
+                        if (house.neighbour != null) house.neighbour.waving = true;
+                    }
                     RefreshInteractables();
                     break;
             }
@@ -506,6 +564,7 @@ namespace MM806.Runtime
             feedbackPanel.gameObject.SetActive(true);
             // level with the eyes regardless of where the participant was looking when they arrived
             PlaceInFront(feedbackPanel, 1.7f, -0.05f);
+            UiAnim.Pop(feedbackPanel);
         }
 
         void RenderFeedbackBody(EvacuationSession s)
@@ -514,6 +573,7 @@ namespace MM806.Runtime
             var sb = new StringBuilder();
             sb.AppendFormat(CultureInfo.InvariantCulture, "Time since alarm: {0:0.0} s (limit {1:0} s)\n", s.DurationSinceAlarm, s.TimeLimitS);
             if (s.EndReasonValue == EndReason.Timeout) sb.Append("In a real fire, get out at once and call 911.\n");
+            if (s.EndReasonValue == EndReason.Arrived) sb.Append("Call 911 from outside. Never go back in.\n");
             sb.Append("Remember:\n - feel a door before you open it\n - use the exit away from the fire\n - close doors behind you; never go back inside\n");
             if (showScoreToParticipant)
             {
@@ -550,14 +610,19 @@ namespace MM806.Runtime
         void OnMarkerGaze(string nodeId)
         {
             if (session == null || (state != UiState.Tutorial && state != UiState.Evacuation)) return;
+            var from = session.CurrentNode;
             var reason = session.RequestTeleport(nodeId, T());
             switch (reason)
             {
                 case TeleportReason.Moved:
-                    rig.TeleportTo(HouseBuilder.NodePos(layout.Node(nodeId)));
+                    {
+                        var e = layout.EdgeBetween(from, nodeId);
+                        if (e != null && e.HasDoor) { lastPassedDoor = e.door; lastPassedFrom = from; }
+                        rig.TeleportTo(HouseBuilder.NodePos(layout.Node(nodeId)));
+                    }
                     break;
                 case TeleportReason.DoorClosed: hud.Toast("The door is closed."); break;
-                case TeleportReason.Blocked: hud.Toast("Too dangerous - the fire blocks this way."); hud.Flash("FIRE", 1.5f); break;
+                case TeleportReason.Blocked: hud.Toast("Too dangerous - the fire blocks this way."); hud.Flash("FIRE", 1.5f); rig.Recoil(); hud.FlashEdge(new Color(1f, 0.2f, 0.1f), 0.6f); break;
                 case TeleportReason.TutorialArea: hud.Toast("Stay in this room for the practice."); break;
             }
             RefreshInteractables();
@@ -574,8 +639,16 @@ namespace MM806.Runtime
             }
             if (session.ToggleDoor(doorId, T()))
             {
-                house.doors[doorId].SetOpen(session.IsDoorOpen(doorId));
-                hazards.DoorChanged(doorId, session.IsDoorOpen(doorId));
+                bool open = session.IsDoorOpen(doorId);
+                house.doors[doorId].SetOpen(open);
+                hazards.DoorChanged(doorId, open);
+                // closing the door you just came through slows the smoke behind you (safety habit, never scored)
+                if (!open && state == UiState.Evacuation && doorId == lastPassedDoor && session.CurrentNode != lastPassedFrom)
+                {
+                    session.LogRuntime("DOOR_CLOSED_BEHIND", doorId, "room=" + RoomAt(rig.transform.position), T());
+                    hazards.DoorClosedBehind(rig.transform.position);
+                    lastPassedDoor = "";
+                }
             }
             RefreshInteractables();
         }
@@ -590,6 +663,30 @@ namespace MM806.Runtime
             session.LogRuntime("DOOR_TOUCH", doorId, hot ? "hot=1" : "hot=0", T());
             if (!doorTouchedAt.ContainsKey(doorId)) doorTouchedAt[doorId] = T();
             hud.Toast(hot ? "The door feels HOT. Fire may be behind it." : "The door feels cool.", 2.5f);
+        }
+
+        string RoomAt(Vector3 p)
+        {
+            foreach (var r in layout.rooms)
+                if (p.x >= r.x1 && p.x <= r.x2 && p.z >= r.z1 && p.z <= r.z2) return r.name.Replace(' ', '_');
+            return "outside";
+        }
+
+        /// <summary>STAY LOW: crouch to 0.9 m eye height (below the smoke layer, fog x 0.4) or stand up. Logged, never scored.</summary>
+        void ToggleLow()
+        {
+            if (session == null || (state != UiState.Tutorial && state != UiState.AlarmPending && state != UiState.Evacuation)) return;
+            if (state == UiState.Tutorial && CurrentStep != "low" && !tutorialWasLow) return;   // not introduced yet
+            bool low = !rig.IsLow;
+            rig.SetLow(low);
+            hazards.viewerLow = low;
+            lowButton.SetText(low ? "STAND UP" : "STAY LOW");
+            session.LogRuntime("STAY_LOW", "user", low ? "on" : "off", T());
+            if (state == UiState.Tutorial && CurrentStep == "low")
+            {
+                if (low) tutorialWasLow = true;
+                else if (tutorialWasLow) pendingStepComplete = true;
+            }
         }
 
         void RequestMap(bool open)
@@ -609,6 +706,7 @@ namespace MM806.Runtime
         void ChangeVolume(float delta)
         {
             hazards.SetVolume(hazards.Volume + delta);
+            DoorView.SfxVolume = 0.5f * hazards.Volume;
             if (session != null) session.LogRuntime("VOLUME_CHANGE", "alarm", hazards.Volume.ToString("0.00", CultureInfo.InvariantCulture), T());
             UpdateBriefingText();
         }
@@ -672,6 +770,7 @@ namespace MM806.Runtime
             }
             bool showMap = active && session.MapAllowed && (state == UiState.Evacuation || CurrentStep == "map" || tutorialMapOpened);
             mapButton.SetVisible(showMap);
+            lowButton.SetVisible(active && (state != UiState.Tutorial || CurrentStep == "low" || tutorialWasLow));
             exitButton.SetVisible(session != null && !session.Ended && (state == UiState.Tutorial || state == UiState.AlarmPending || state == UiState.Evacuation));
             var here = session != null ? layout.Node(session.CurrentNode) : null;
             house.assemblySignText.SetActive(here != null && here.route == "outside");
@@ -731,6 +830,8 @@ namespace MM806.Runtime
                     if (state != UiState.Evacuation) break; // timeout just ended the session
                     double remaining = Math.Max(0, session.TimeLimitS - (T() - session.AlarmTime.Value));
                     if (showTimer) hud.SetTimerSeconds(remaining); else hud.SetTimer("");
+                    hazards.timeRemaining = (float)remaining;
+                    hud.SetSmokeEdge(Mathf.Clamp01(hazards.FogDensity / Mathf.Max(0.01f, hazards.maxFogDensity) * 1.4f));
                     if (recordFrameTimes)
                     {
                         frameMs.Add(Time.unscaledDeltaTime * 1000f);
@@ -780,6 +881,7 @@ namespace MM806.Runtime
         {
             if (session == null) return;
             if (InputAdapter.Down(Cmd.Map)) RequestMap(!session.MapOpen);
+            if (InputAdapter.Down(Cmd.StayLow)) ToggleLow();
             if (InputAdapter.Down(Cmd.Quit)) QuitSession();
         }
 

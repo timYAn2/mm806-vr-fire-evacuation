@@ -38,8 +38,8 @@ The link between a participant code and a session id, if any, is kept only in
 | event | when | object_id | value |
 | --- | --- | --- | --- |
 | `SESSION_START` | facilitator chose a condition | | `time_limit_s=<s>` |
-| `CONFIG` | right after start (Unity only) | `runtime` | app/Unity version, platform, device, stereo, dwell, volume |
-| `TUTORIAL_STEP` | a tutorial step was completed | step id (`look_around`, `move`, `door`, `map`, `return`, `ready`) | |
+| `CONFIG` | right after start (Unity only) | `runtime` | app/Unity version, platform, device, stereo, dwell, volume, `quality=high/low`, `move=smooth/instant` (v4) |
+| `TUTORIAL_STEP` | a tutorial step was completed | step id (`look_around`, `move`, `door`, `low` (v4, both groups), `map`, `return`, `ready`) | |
 | `ALARM_START` | alarm begins; participant is placed at the start node | | |
 | `ARRIVE_NODE` | a teleport succeeded | | |
 | `DECISION` | leaving a decision node during evacuation; logged just before the `ARRIVE_NODE`. Decision nodes: **J1** = `N03` hallway junction, **J2** = `N08` kitchen | | route tag of the chosen node. J1: `kitchen` (correct, toward J2), `front` (hallway south, fire side), `bedroom` (back). J2: `back` (mudroom via `D_MUD`, correct), `front` (living room via hot door `D_KL`), `laundry` (dead end via `D_LAUNDRY`), `hall` (back to J1) |
@@ -47,6 +47,8 @@ The link between a participant code and a session id, if any, is kept only in
 | `ROUTE_ERROR` | see rules below | zone id or blocked edge id | `wrong_branch` / `blocked_attempt` |
 | `DOOR_OPEN` / `DOOR_CLOSE` | door toggled | door id | |
 | `DOOR_TOUCH` | runtime only (Unity): gaze first rests on a closed, usable door during a stay — the participant "checks" the door. Never a route error and not part of the rule engine | door id | `hot=1` (door marked `hot` in the layout, e.g. `D_KL`) / `hot=0` |
+| `STAY_LOW` | runtime only (Unity, v4): the participant crouched (eye height 0.9 m, below the smoke layer, fog × 0.4) or stood up, via the STAY LOW belt button or the L key. Never scored | `user` | `on` / `off` |
+| `DOOR_CLOSED_BEHIND` | runtime only (Unity, v4): during evacuation the participant closed the door they had just come through (from the far side). The smoke layer of their current room then descends at half speed. Never scored | door id | `room=<room the participant is in>` |
 | `DOOR_INTERACT_REFUSED` | door not usable from here | door id | `not_adjacent`, `tutorial_area`, `unknown_door` |
 | `MAP_OPEN` | map shown | | |
 | `MAP_CLOSE` | map hidden | cause: `user`, `alarm_start`, `session_end` | seconds the map was open |

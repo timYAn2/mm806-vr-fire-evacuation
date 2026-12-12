@@ -26,6 +26,7 @@ namespace MM806.Runtime
         TurnRight,      // E or right arrow
         Facilitator,    // F (show/hide the facilitator panel; on a phone: triple-tap the top-left corner)
         Start,          // Enter (facilitator starts the round once the headset is on)
+        StayLow,        // L (crouch below the smoke / stand up)
     }
 
     public static class InputAdapter
@@ -56,6 +57,7 @@ namespace MM806.Runtime
                 case Cmd.TurnRight: return Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.RightArrow);
                 case Cmd.Facilitator: return Input.GetKeyDown(KeyCode.F);
                 case Cmd.Start: return Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
+                case Cmd.StayLow: return Input.GetKeyDown(KeyCode.L);
             }
             return false;
 #elif ENABLE_INPUT_SYSTEM
@@ -83,6 +85,7 @@ namespace MM806.Runtime
                 case Cmd.TurnRight: return k != null && (k.eKey.wasPressedThisFrame || k.rightArrowKey.wasPressedThisFrame);
                 case Cmd.Facilitator: return k != null && k.fKey.wasPressedThisFrame;
                 case Cmd.Start: return k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame);
+                case Cmd.StayLow: return k != null && k.lKey.wasPressedThisFrame;
             }
             return false;
 #else

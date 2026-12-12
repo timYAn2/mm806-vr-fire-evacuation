@@ -25,6 +25,12 @@ namespace MM806.EditorTools
             "ArmChair_01", "potted_plant_02", "electric_stove", "vintage_microwave", "dining_table", "dining_chair_02",
             "korean_fire_extinguisher_01", "vintage_day_bed", "ClassicNightstand_01", "drawer_cabinet", "fire_alarm",
             "fire_hydrant", "street_lamp_02", "planter_box_02",
+            // v4: interior detail and the neighbourhood
+            "sofa_03", "television_02", "modern_ceiling_lamp_01", "wall_clock", "hanging_picture_frame_01", "hanging_picture_frame_02",
+            "fancy_picture_frame_01", "throw_pillows_01", "side_table_01", "potted_plant_04", "vintage_electric_kettle",
+            "wooden_cutting_board", "steel_frame_shelves_01", "rubber_boots", "trashbag",
+            "shrub_03", "planter_box_01", "outdoor_table_chair_set_01", "exterior_aircon_unit", "metal_trash_can", "security_light",
+            "covered_car", "garden_hose_wall_mounted_01",
         };
 
         const string Root = "Assets/ThirdParty/PolyHaven";
@@ -102,7 +108,11 @@ namespace MM806.EditorTools
                 var ti = AssetImporter.GetAtPath(path) as TextureImporter;
                 if (ti == null) continue;
                 bool normal = path.Contains("_nor_gl_");
-                if (ti.textureType == (normal ? TextureImporterType.NormalMap : TextureImporterType.Default) && ti.maxTextureSize == 1024) continue;
+                if (ti.textureType == (normal ? TextureImporterType.NormalMap : TextureImporterType.Default) && ti.maxTextureSize == 1024
+                    && ti.GetPlatformTextureSettings("iPhone").overridden) continue;
+                var ios = ti.GetPlatformTextureSettings("iPhone");
+                ios.overridden = true; ios.maxTextureSize = 1024; ios.format = TextureImporterFormat.ASTC_6x6;
+                ti.SetPlatformTextureSettings(ios);
                 ti.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
                 ti.sRGBTexture = !normal && !path.Contains("_arm_") && !path.Contains("_rough_");
                 ti.maxTextureSize = 1024;

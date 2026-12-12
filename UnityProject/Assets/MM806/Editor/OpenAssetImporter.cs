@@ -21,13 +21,21 @@ namespace MM806.EditorTools
     public static class OpenAssetImporter
     {
         static readonly string[] KenneyPacks = { "furniture-kit", "particle-pack" };
-        // ambientCG id -> purpose
+        // ambientCG id -> purpose (2K JPG: colour, normal, roughness, ambient occlusion)
         static readonly Dictionary<string, string> Textures = new Dictionary<string, string>
         {
             { "WoodFloor041", "wood floor" }, { "Tiles101", "kitchen and bathroom tiles" }, { "PaintedPlaster017", "interior walls" },
-            { "Bricks076C", "exterior walls" }, { "Grass004", "lawn" }, { "Asphalt025C", "street" },
+            { "Bricks076C", "brick (neighbour house, chimney)" }, { "Grass004", "lawn" }, { "Asphalt025C", "street and driveway" },
             { "PavingStones092", "paths" }, { "Fabric026", "sofa and bed fabric" },
+            { "Wood049", "door leaves" }, { "PaintedWood005", "skirting, door and window frames, cabinets" },
+            { "Marble012", "kitchen counter top" }, { "Carpet016", "rugs" }, { "WoodSiding008", "exterior siding" },
+            { "RoofingTiles013A", "roof" }, { "Concrete034", "sidewalk, porch, curb" },
         };
+        const string Res = "2K";
+
+        // Unity Labs VFX image sequences (CC0, https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks)
+        static readonly string[] Flipbooks = { "Flame02", "WispySmoke01" };
+        const string HdriId = "street_lamp";   // Poly Haven HDRI (CC0): suburban street at night
 
         static string Repo { get { return Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..")); } }
         static string DownloadDir { get { return Path.Combine(Repo, "_downloads"); } }
@@ -42,14 +50,20 @@ namespace MM806.EditorTools
                 Directory.CreateDirectory(DownloadDir);
                 var jobs = new List<KeyValuePair<string, string>>();   // (zip file name, url or kenney:<pack>)
                 foreach (var k in KenneyPacks) jobs.Add(new KeyValuePair<string, string>("kenney_" + k + ".zip", "kenney:" + k));
-                foreach (var t in Textures.Keys) jobs.Add(new KeyValuePair<string, string>(t + "_1K-JPG.zip", "https://ambientcg.com/get?file=" + t + "_1K-JPG.zip"));
+                foreach (var t in Textures.Keys) jobs.Add(new KeyValuePair<string, string>(t + "_" + Res + "-JPG.zip", "https://ambientcg.com/get?file=" + t + "_" + Res + "-JPG.zip"));
+                foreach (var f in Flipbooks) jobs.Add(new KeyValuePair<string, string>("unitylabs_" + f + ".zip", "https://unity3d.com/files/labs/downloads/vfx/assets01/" + f + "/" + f + "-flipbooks.zip"));
+                jobs.Add(new KeyValuePair<string, string>(HdriId + "_1k.hdr", "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/" + HdriId + "_1k.hdr"));
 
                 Task.Run(() => DownloadAll(jobs, log)).Wait();
 
                 ExtractKenney("furniture-kit", "Kenney/FurnitureKit", e => e.Contains("FBX") && e.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase), log);
                 ExtractKenney("particle-pack", "Kenney/ParticlePack", e => e.EndsWith(".png", StringComparison.OrdinalIgnoreCase) && !e.Contains("Preview") && !e.Contains("Sample"), log);
                 foreach (var t in Textures.Keys) ExtractTexture(t, log);
+                foreach (var f in Flipbooks) ExtractFlipbook(f, log);
+                CopyHdri(log);
                 WriteLicenses();
+                AssetDatabase.Refresh();
+                BakeGlossMaps(log);
                 AssetDatabase.Refresh();
                 ConfigureImporters();
                 AssetDatabase.Refresh();
@@ -126,18 +140,74 @@ namespace MM806.EditorTools
         {
             var dir = Path.Combine(Application.dataPath, "ThirdParty", "ambientCG", id);
             Directory.CreateDirectory(dir);
-            var zipPath = Path.Combine(DownloadDir, id + "_1K-JPG.zip");
+            var zipPath = Path.Combine(DownloadDir, id + "_" + Res + "-JPG.zip");
             if (!File.Exists(zipPath)) { log.AppendLine("skip ambientCG " + id + " (not downloaded)"); return; }
+            // the 1K files of the previous import are replaced by the 2K set
+            foreach (var old in Directory.GetFiles(dir, "*_1K-JPG_*")) File.Delete(old);
             using (var zip = ZipFile.OpenRead(zipPath))
             {
                 foreach (var e in zip.Entries)
                 {
                     var n = e.Name;
-                    if (n.EndsWith("_Color.jpg") || n.EndsWith("_NormalGL.jpg"))
+                    if (n.EndsWith("_Color.jpg") || n.EndsWith("_NormalGL.jpg") || n.EndsWith("_Roughness.jpg") || n.EndsWith("_AmbientOcclusion.jpg"))
                         e.ExtractToFile(Path.Combine(dir, n), true);
                 }
             }
             log.AppendLine("ambientCG " + id + " (" + Textures[id] + ")");
+        }
+
+        static void ExtractFlipbook(string id, StringBuilder log)
+        {
+            var zipPath = Path.Combine(DownloadDir, "unitylabs_" + id + ".zip");
+            if (!File.Exists(zipPath)) { log.AppendLine("skip flipbook " + id); return; }
+            var dir = Path.Combine(Application.dataPath, "ThirdParty", "UnityLabsVFX");
+            Directory.CreateDirectory(dir);
+            using (var zip = ZipFile.OpenRead(zipPath))
+                foreach (var e in zip.Entries)
+                    if (e.Name.EndsWith(".tga", StringComparison.OrdinalIgnoreCase)) { e.ExtractToFile(Path.Combine(dir, e.Name), true); log.AppendLine("flipbook " + e.Name); }
+        }
+
+        static void CopyHdri(StringBuilder log)
+        {
+            var src = Path.Combine(DownloadDir, HdriId + "_1k.hdr");
+            if (!File.Exists(src)) { log.AppendLine("skip HDRI " + HdriId); return; }
+            var dir = Path.Combine(Application.dataPath, "ThirdParty", "PolyHaven", "HDRI");
+            Directory.CreateDirectory(dir);
+            File.Copy(src, Path.Combine(dir, HdriId + "_1k.hdr"), true);
+            log.AppendLine("HDRI " + HdriId + "_1k.hdr");
+        }
+
+        /// <summary>
+        /// Standard shader reads smoothness from the alpha of its metallic map. ambientCG ships roughness, so each
+        /// set gets a baked <id>_MetalGloss.png (R = 0 metallic, A = 1 - roughness).
+        /// </summary>
+        static void BakeGlossMaps(StringBuilder log)
+        {
+            foreach (var id in Textures.Keys)
+            {
+                var dir = Path.Combine(Application.dataPath, "ThirdParty", "ambientCG", id);
+                var rough = Path.Combine(dir, id + "_" + Res + "-JPG_Roughness.jpg");
+                var outPath = Path.Combine(dir, id + "_MetalGloss.png");
+                if (!File.Exists(rough) || File.Exists(outPath)) continue;
+                var t = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
+                t.LoadImage(File.ReadAllBytes(rough));
+                var px = t.GetPixels32();
+                for (int i = 0; i < px.Length; i++) px[i] = new Color32(0, 0, 0, (byte)(255 - px[i].r));
+                var o = new Texture2D(t.width, t.height, TextureFormat.RGBA32, false, true);
+                o.SetPixels32(px);
+                File.WriteAllBytes(outPath, o.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(t); UnityEngine.Object.DestroyImmediate(o);
+                log.AppendLine("baked gloss map " + id);
+            }
+        }
+
+        static void ApplyIosOverride(TextureImporter ti, int max)
+        {
+            var ios = ti.GetPlatformTextureSettings("iPhone");
+            ios.overridden = true;
+            ios.maxTextureSize = max;
+            ios.format = TextureImporterFormat.ASTC_6x6;
+            ti.SetPlatformTextureSettings(ios);
         }
 
         static void WriteLicenses()
@@ -153,7 +223,11 @@ namespace MM806.EditorTools
             sb.AppendLine("| Furniture Kit (FBX models) | Kenney, https://kenney.nl/assets/furniture-kit | CC0 (see Kenney/FurnitureKit/License.txt) | furniture |");
             sb.AppendLine("| Particle Pack (PNG sprites) | Kenney, https://kenney.nl/assets/particle-pack | CC0 (see Kenney/ParticlePack/License.txt) | flame and smoke sprites |");
             foreach (var kv in Textures)
-                sb.AppendLine("| " + kv.Key + " (1K JPG, colour + normal) | ambientCG, https://ambientcg.com/view?id=" + kv.Key + " | CC0 | " + kv.Value + " |");
+                sb.AppendLine("| " + kv.Key + " (2K JPG: colour, normal, roughness, AO) | ambientCG, https://ambientcg.com/view?id=" + kv.Key + " | CC0 | " + kv.Value + " |");
+            foreach (var f in Flipbooks)
+                sb.AppendLine("| " + f + " flipbook (TGA sheet) | Unity Labs VFX image sequences, https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks | CC0 | " + (f.StartsWith("Flame") ? "fire" : "smoke") + " particles |");
+            sb.AppendLine("| " + HdriId + " HDRI (1K) | Poly Haven, https://polyhaven.com/a/" + HdriId + " | CC0 | night sky and ambient light |");
+            sb.AppendLine("| Poly Haven models | https://polyhaven.com (list in PolyHaven/LICENSE.md) | CC0 | furniture, props, exterior |");
             sb.AppendLine();
             sb.AppendLine("Everything else in the project (house layout, alarm and fire sounds, shaders, code) is original work of the team.");
             File.WriteAllText(Path.Combine(Application.dataPath, "ThirdParty", "LICENSES.md"), sb.ToString());
@@ -167,9 +241,33 @@ namespace MM806.EditorTools
                 var ti = AssetImporter.GetAtPath(path) as TextureImporter;
                 if (ti == null) continue;
                 bool normal = path.EndsWith("_NormalGL.jpg");
+                bool linear = path.EndsWith("_MetalGloss.png") || path.EndsWith("_AmbientOcclusion.jpg") || path.EndsWith("_Roughness.jpg");
                 ti.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
-                ti.maxTextureSize = 1024;
+                ti.sRGBTexture = !normal && !linear;
+                ti.maxTextureSize = 2048;
                 ti.wrapMode = TextureWrapMode.Repeat;
+                ti.anisoLevel = 4;
+                ApplyIosOverride(ti, 2048);
+                ti.SaveAndReimport();
+            }
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { ThirdParty + "/UnityLabsVFX" }))
+            {
+                var ti = AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(guid)) as TextureImporter;
+                if (ti == null) continue;
+                ti.textureType = TextureImporterType.Default;
+                ti.alphaIsTransparency = true;
+                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.maxTextureSize = 2048;
+                ApplyIosOverride(ti, 2048);
+                ti.SaveAndReimport();
+            }
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture", new[] { ThirdParty + "/PolyHaven/HDRI" }))
+            {
+                var ti = AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(guid)) as TextureImporter;
+                if (ti == null) continue;
+                ti.textureShape = TextureImporterShape.TextureCube;
+                ti.generateCubemap = TextureImporterGenerateCubemap.AutoCubemap;
+                ti.maxTextureSize = 1024;
                 ti.SaveAndReimport();
             }
             foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { ThirdParty + "/Kenney/ParticlePack" }))
@@ -189,18 +287,37 @@ namespace MM806.EditorTools
         {
             var dir = ThirdParty + "/ambientCG/" + id;
             var path = dir + "/M_" + id + ".mat";
+            if (AssetDatabase.LoadAssetAtPath<Texture2D>(dir + "/" + id + "_" + Res + "-JPG_Color.jpg") == null) return null;
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null)
             {
                 m = new Material(MaterialLibrary.FindFirst(MaterialLibrary.LitShaders));
                 AssetDatabase.CreateAsset(m, path);
             }
-            var col = AssetDatabase.LoadAssetAtPath<Texture2D>(dir + "/" + id + "_1K-JPG_Color.jpg");
-            var nrm = AssetDatabase.LoadAssetAtPath<Texture2D>(dir + "/" + id + "_1K-JPG_NormalGL.jpg");
-            if (col != null) { m.mainTexture = col; if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", col); }
+            string stem = dir + "/" + id + "_" + Res + "-JPG_";
+            var col = AssetDatabase.LoadAssetAtPath<Texture2D>(stem + "Color.jpg");
+            var nrm = AssetDatabase.LoadAssetAtPath<Texture2D>(stem + "NormalGL.jpg");
+            var ao = AssetDatabase.LoadAssetAtPath<Texture2D>(stem + "AmbientOcclusion.jpg");
+            var gloss = AssetDatabase.LoadAssetAtPath<Texture2D>(dir + "/" + id + "_MetalGloss.png");
+            if (col == null) return null;
+            m.mainTexture = col; if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", col);
             if (nrm != null && m.HasProperty("_BumpMap")) { m.SetTexture("_BumpMap", nrm); m.EnableKeyword("_NORMALMAP"); }
-            if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", smoothness);
-            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smoothness);
+            if (ao != null && m.HasProperty("_OcclusionMap")) { m.SetTexture("_OcclusionMap", ao); m.SetFloat("_OcclusionStrength", 0.8f); }
+            if (gloss != null && m.HasProperty("_MetallicGlossMap"))
+            {
+                // smoothness = (1 - roughness) * scale; the scale keeps matte surfaces matte
+                m.SetTexture("_MetallicGlossMap", gloss);
+                m.EnableKeyword("_METALLICGLOSSMAP");
+                m.SetFloat("_GlossMapScale", Mathf.Clamp01(smoothness * 2f + 0.2f));
+                m.SetFloat("_SmoothnessTextureChannel", 0f);
+            }
+            else
+            {
+                m.DisableKeyword("_METALLICGLOSSMAP");
+                if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", smoothness);
+                if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smoothness);
+            }
+            m.enableInstancing = true;
             EditorUtility.SetDirty(m);
             return m;
         }
@@ -220,6 +337,16 @@ namespace MM806.EditorTools
             cat.asphalt = TexturedMaterial("Asphalt025C", 0.1f);
             cat.paving = TexturedMaterial("PavingStones092", 0.1f);
             cat.fabric = TexturedMaterial("Fabric026", 0.0f);
+            cat.door = TexturedMaterial("Wood049", 0.3f);
+            cat.paintedWood = TexturedMaterial("PaintedWood005", 0.3f);
+            cat.counterStone = TexturedMaterial("Marble012", 0.6f);
+            cat.carpet = TexturedMaterial("Carpet016", 0.0f);
+            cat.siding = TexturedMaterial("WoodSiding008", 0.15f);
+            cat.roof = TexturedMaterial("RoofingTiles013A", 0.15f);
+            cat.concrete = TexturedMaterial("Concrete034", 0.1f);
+            cat.flameSheet = AssetDatabase.LoadAssetAtPath<Texture2D>(ThirdParty + "/UnityLabsVFX/Flame02_16x4.tga");
+            cat.smokeSheet = AssetDatabase.LoadAssetAtPath<Texture2D>(ThirdParty + "/UnityLabsVFX/WispySmoke01_8x8.tga");
+            cat.skyHdri = AssetDatabase.LoadAssetAtPath<Cubemap>(ThirdParty + "/PolyHaven/HDRI/" + HdriId + "_1k.hdr");
 
             var models = new List<AssetCatalog.ModelEntry>();
             foreach (var folder in new[] { ThirdParty + "/Kenney/FurnitureKit", ThirdParty + "/PolyHaven" })
@@ -252,8 +379,16 @@ namespace MM806.EditorTools
             cat.smokeSprite = Pick("smoke_04", "smoke_01", "smoke_02", "smoke_07");
             EditorUtility.SetDirty(cat);
             AssetDatabase.SaveAssets();
-            log.AppendLine("catalog: " + cat.models.Length + " models; flame=" + (cat.flameSprite ? cat.flameSprite.name : "none")
+            log.AppendLine("catalog: " + cat.models.Length + " models; sheets=" + (cat.flameSheet != null) + "/" + (cat.smokeSheet != null) + " hdri=" + (cat.skyHdri != null) + "; flame=" + (cat.flameSprite ? cat.flameSprite.name : "none")
                            + " smoke=" + (cat.smokeSprite ? cat.smokeSprite.name : "none"));
+        }
+
+        /// <summary>Batch: download/import open assets, then Poly Haven models, then exit.</summary>
+        public static void BatchDownloadAll()
+        {
+            DownloadAndImport();
+            PolyHavenImporter.Run();
+            EditorApplication.Exit(0);
         }
 
         [MenuItem("MM806/6. Rebuild Asset Catalog", priority = 6)]

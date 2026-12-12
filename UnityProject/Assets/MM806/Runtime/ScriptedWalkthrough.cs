@@ -128,6 +128,9 @@ namespace MM806.Runtime
             yield return Move("N00");
             Expect("door", game.TutorialStepNow);
             yield return Door("D_CLOSET");
+            Expect("low", game.TutorialStepNow);
+            yield return Gaze(game.StayLowButton, 0.6f);
+            yield return Gaze(game.StayLowButton, 0.6f);
             if (withMap)
             {
                 Expect("map", game.TutorialStepNow);
@@ -175,6 +178,7 @@ namespace MM806.Runtime
             yield return Move("N09");                       // refused: mudroom door closed
             yield return Door("D_MUD");
             yield return Move("N09");
+            yield return Door("D_MUD");                     // close it behind: DOOR_CLOSED_BEHIND (never scored)
             yield return Move("N10");                       // refused: back door closed
             yield return Door("D_BACK");
             yield return Shot("06_back_door_open");
@@ -199,6 +203,9 @@ namespace MM806.Runtime
             yield return Move("N03");
             yield return Move("N04", 1.2f);
             yield return Shot("09_hallway_south_smoke");
+            yield return Gaze(game.StayLowButton, 0.8f);    // STAY LOW: eyes at 0.9 m, less fog
+            yield return Shot("09a_stay_low_in_smoke");
+            yield return Gaze(game.StayLowButton, 0.5f);
             yield return Move("N05", 1.5f);
             game.Rig.FaceYaw(Quaternion.LookRotation(new Vector3(2.6f, 0, 1.9f) - game.Rig.transform.position).eulerAngles.y);
             yield return Wait(0.5f);
@@ -273,6 +280,13 @@ namespace MM806.Runtime
                 if (kv.Value.Open) report.Add("ERROR: door " + kv.Key + " still open after reset");
         }
 
+        static int Count(string text, string token)
+        {
+            int n = 0, i = 0;
+            while ((i = text.IndexOf(token, i, System.StringComparison.Ordinal)) >= 0) { n++; i += token.Length; }
+            return n;
+        }
+
         void Expect(string want, string got)
         {
             if (want != got) report.Add("ERROR: expected " + want + " but was " + got);
@@ -285,6 +299,12 @@ namespace MM806.Runtime
             string end = s != null ? s.EndReasonValue : "?";
             int errors = s != null ? s.RouteErrors : -1;
             bool ok = end == wantEnd && errors == wantErrors && game.ShowingFeedback;
+            if (File.Exists(log))
+            {
+                var text = File.ReadAllText(log);
+                report.Add("  runtime events: STAY_LOW=" + Count(text, ",STAY_LOW,") + " DOOR_CLOSED_BEHIND=" + Count(text, ",DOOR_CLOSED_BEHIND,")
+                           + " DOOR_TOUCH=" + Count(text, ",DOOR_TOUCH,"));
+            }
             report.Add(string.Format("  {0}: end={1} route_errors={2} feedback={3} log={4}",
                 ok ? "PASS" : "FAIL", end, errors, game.ShowingFeedback, Path.GetFileName(log)));
         }
@@ -335,6 +355,8 @@ namespace MM806.Runtime
             yield return W(0.3f);
             yield return Act(game.House.markers["N00"]);
             yield return Act(game.House.doors["D_CLOSET"]);
+            yield return Act(game.StayLowButton, 0.5f);
+            yield return Act(game.StayLowButton, 0.5f);
             yield return Act(game.MapButton, 0.6f);
             yield return Act(game.MapButton, 0.4f);
             yield return Act(game.House.markers["N01"]);
@@ -356,6 +378,7 @@ namespace MM806.Runtime
                 Look(v.x, v.z, v.lookX, v.lookZ, v.pitch);
                 yield return W(0.5f);
                 yield return Shot(v.name);
+                DumpCenterHits(v.name);
             }
             Look(6.0f, 6.7f, 6.0f, 9.0f, 0f);
             yield return Act(game.MapButton, 1.0f);
@@ -380,6 +403,25 @@ namespace MM806.Runtime
                 UnityEditor.SessionState.SetBool("MM806_WalkthroughFailed", false);
                 UnityEditor.SessionState.SetBool("MM806_ExitNow", true);
             }
+        }
+
+        /// <summary>Diagnostic: renderers whose bounds the centre gaze ray (and one 10 deg up) passes within 6 m.</summary>
+        void DumpCenterHits(string view)
+        {
+            var head = game.Rig.Head;
+            var sb = new System.Text.StringBuilder("[MM806][TOUR] " + view + " eye=" + head.position.y.ToString("0.00") + " hits:");
+            foreach (var dir in new[] { head.forward, Quaternion.AngleAxis(-10f, head.right) * head.forward })
+            {
+                var ray = new Ray(head.position, dir);
+                foreach (var r in FindObjectsByType<Renderer>(FindObjectsInactive.Exclude))
+                {
+                    float d;
+                    if (!r.enabled || !r.bounds.IntersectRay(ray, out d) || d > 6f) continue;
+                    sb.Append(" | ").Append(r.name).Append(" d=").Append(d.ToString("0.0")).Append(" mat=").Append(r.sharedMaterial != null ? r.sharedMaterial.name : "null");
+                }
+                sb.Append(" ||| ");
+            }
+            Debug.Log(sb.ToString());
         }
 
         void Look(float x, float z, float lx, float lz, float pitch)

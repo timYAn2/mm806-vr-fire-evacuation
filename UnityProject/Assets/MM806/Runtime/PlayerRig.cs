@@ -21,6 +21,17 @@ namespace MM806.Runtime
         public float monoFov = 70f;
         public float separationStep = 0.005f;   // fraction of screen width per key press
         public float distortionStep = 0.02f;    // k1 change per key press (k2 follows)
+        [Header("Motion")]
+        public bool smoothMove = true;          // false: the old fade-out / jump / fade-in teleport
+        public float moveSeconds = 0.25f;       // smooth teleport glide (ease-out: fast, then slow)
+        public float turnDimSeconds = 0.08f;    // brief dim that hides the end-of-move snap turn
+        public float crouchEyeHeight = 0.9f;    // STAY LOW eye height
+        public float crouchSeconds = 0.3f;
+
+        /// <summary>True while a smooth or fade teleport is in progress.</summary>
+        public bool IsMoving { get; private set; }
+        /// <summary>True when STAY LOW is on (the head is at or moving to crouchEyeHeight).</summary>
+        public bool IsLow { get; private set; }
 
         public Transform Head { get; private set; }
         public bool Stereo { get; private set; }
@@ -36,6 +47,22 @@ namespace MM806.Runtime
         Quaternion gyroRecenter = Quaternion.identity;
         bool gyro;
 
+        // smooth teleport state (Update-driven, no coroutine)
+        enum MovePhase { None, Glide, TurnDim }
+        MovePhase phase;
+        float phaseT;
+        Vector3 moveFrom, moveTo;
+        float pendingYaw;
+        bool hasPendingYaw, turnApplied;
+        Renderer tunnel;
+        float tunnelAlpha = -1f, fadeAlpha = -1f;
+        const float TunnelPeak = 0.92f;
+
+        // head height and recoil
+        float lowK;                 // 0 standing .. 1 low (eased with InOutSine)
+        float recoilT = -1f;        // < 0: idle
+        const float RecoilBack = 0.06f, RecoilOut = 0.12f, RecoilIn = 0.25f;
+
         public void Build(MaterialLibrary lib)
         {
             Head = new GameObject("Head").transform;
@@ -49,6 +76,7 @@ namespace MM806.Runtime
             left.allowHDR = right.allowHDR = false;
             mono.gameObject.AddComponent<AudioListener>();
             lens = StereoCompositor.Create(left, right);
+            lens.AttachMono(mono);
 
             var f = MaterialLibrary.CreateQuad();
             f.name = "Fade";
@@ -61,6 +89,11 @@ namespace MM806.Runtime
             MaterialLibrary.SetColor(fade, new Color(0, 0, 0, 0));
             fade.enabled = false;
             fade.sortingOrder = 1000;
+
+            // tunnel vignette for smooth moves: a black ring with a clear centre, 1 m in front of the
+            // head so both eye cameras see it at a comfortable, fusable depth (stereo-safe)
+            var ringMesh = EdgeRingMesh.Build("MM806_TunnelRing", 0.34f, 0.8f, 4f);
+            tunnel = EdgeRingMesh.Create(Head, "TunnelVignette", ringMesh, 1f, 990);
 
             bool mobile = Application.isMobilePlatform;
             SetStereo(mobile);
@@ -136,6 +169,7 @@ namespace MM806.Runtime
 
         public void PlaceAt(Vector3 floorPos, float worldYaw)
         {
+            CancelMove();
             transform.position = floorPos;
             yaw = 0; pitch = 0;
             if (gyro) Recenter();
@@ -143,15 +177,125 @@ namespace MM806.Runtime
             FaceYaw(worldYaw);
         }
 
+        public void SetSmoothMove(bool on) { smoothMove = on; }
+
         public void TeleportTo(Vector3 floorPos)
         {
+            CancelMove();
+            IsMoving = true;
+            if (!smoothMove) { StartCoroutine(FadeMove(floorPos)); return; }
+            moveFrom = transform.position;
+            moveTo = floorPos;
+            hasPendingYaw = false;
+            if (faceTravelDirection)
+            {
+                Vector3 dir = floorPos - moveFrom;
+                dir.y = 0;
+                if (dir.sqrMagnitude > 0.01f) { pendingYaw = Quaternion.LookRotation(dir).eulerAngles.y; hasPendingYaw = true; }
+            }
+            phase = MovePhase.Glide;
+            phaseT = 0f;
+        }
+
+        /// <summary>Stops any teleport in progress where it is (a new glide starts from the current
+        /// position, PlaceAt overwrites it) and clears the fade and tunnel.</summary>
+        void CancelMove()
+        {
             StopAllCoroutines();
-            StartCoroutine(FadeMove(floorPos));
+            phase = MovePhase.None;
+            IsMoving = false;
+            SetTunnel(0f);
+            SetFade(0f);
+        }
+
+        void SetTunnel(float a)
+        {
+            if (tunnel == null || Mathf.Approximately(a, tunnelAlpha)) return;
+            tunnelAlpha = a;
+            tunnel.enabled = a > 0.001f;
+            if (tunnel.enabled) MaterialLibrary.SetColor(tunnel, new Color(0f, 0f, 0f, a));
+        }
+
+        void SetFade(float a)
+        {
+            if (fade == null || Mathf.Approximately(a, fadeAlpha)) return;
+            fadeAlpha = a;
+            fade.enabled = a > 0.001f;
+            if (fade.enabled) MaterialLibrary.SetColor(fade, new Color(0f, 0f, 0f, a));
+        }
+
+        void UpdateMove(float dt)
+        {
+            if (phase == MovePhase.None) return;
+            phaseT += dt;
+            if (phase == MovePhase.Glide)
+            {
+                float k = Mathf.Clamp01(phaseT / Mathf.Max(0.01f, moveSeconds));
+                transform.position = Vector3.LerpUnclamped(moveFrom, moveTo, Ease.OutCubic(k));
+                // tunnel: quick in (first 25 %), hold, out over the last 35 %
+                float a = Mathf.Min(Mathf.Clamp01(k / 0.25f), Mathf.Clamp01((1f - k) / 0.35f));
+                SetTunnel(TunnelPeak * Ease.OutSine(a));
+                if (k >= 1f)
+                {
+                    transform.position = moveTo;
+                    SetTunnel(0f);
+                    if (hasPendingYaw && Mathf.Abs(Mathf.DeltaAngle(HeadWorldYaw, pendingYaw)) > 1f)
+                    {
+                        phase = MovePhase.TurnDim;
+                        phaseT = 0f;
+                        turnApplied = false;
+                    }
+                    else { phase = MovePhase.None; IsMoving = false; }
+                }
+                return;
+            }
+            // TurnDim: dim in for half the time, snap-turn at the darkest point, dim out
+            float half = Mathf.Max(0.01f, turnDimSeconds * 0.5f);
+            if (!turnApplied && phaseT >= half) { FaceYaw(pendingYaw); turnApplied = true; }
+            float d = phaseT < half ? phaseT / half : 1f - (phaseT - half) / half;
+            SetFade(0.85f * Mathf.Clamp01(d));
+            if (phaseT >= 2f * half)
+            {
+                if (!turnApplied) FaceYaw(pendingYaw);
+                SetFade(0f);
+                phase = MovePhase.None;
+                IsMoving = false;
+            }
+        }
+
+        // ---- STAY LOW and recoil -------------------------------------------------------
+
+        /// <summary>Lowers the eyes to crouchEyeHeight (or back to eyeHeight) over 0.3 s.</summary>
+        public void SetLow(bool low) { IsLow = low; }
+
+        /// <summary>Small head pull-back (6 cm in 0.12 s, back in 0.25 s) without any rotation.</summary>
+        public void Recoil() { recoilT = 0f; }
+
+        void UpdateHeadPosition(float dt)
+        {
+            float step = dt / Mathf.Max(0.01f, crouchSeconds);
+            lowK = Mathf.MoveTowards(lowK, IsLow ? 1f : 0f, step);
+            float y = Mathf.Lerp(eyeHeight, crouchEyeHeight, Ease.InOutSine(lowK));
+            Vector3 offset = Vector3.zero;
+            if (recoilT >= 0f)
+            {
+                recoilT += dt;
+                float amount;
+                if (recoilT < RecoilOut) amount = Ease.OutCubic(recoilT / RecoilOut);
+                else if (recoilT < RecoilOut + RecoilIn) amount = 1f - Ease.InOutSine((recoilT - RecoilOut) / RecoilIn);
+                else { amount = 0f; recoilT = -1f; }
+                // back along the horizontal gaze direction, in rig space
+                Vector3 f = Head.localRotation * Vector3.forward;
+                f.y = 0f;
+                if (f.sqrMagnitude > 1e-4f) offset = -f.normalized * (RecoilBack * amount);
+            }
+            Head.localPosition = new Vector3(offset.x, y, offset.z);
         }
 
         IEnumerator FadeMove(Vector3 floorPos)
         {
             fade.enabled = true;
+            fadeAlpha = -1f;
             for (float t = 0; t < fadeSeconds; t += Time.unscaledDeltaTime)
             {
                 MaterialLibrary.SetColor(fade, new Color(0, 0, 0, t / fadeSeconds));
@@ -171,6 +315,8 @@ namespace MM806.Runtime
                 yield return null;
             }
             fade.enabled = false;
+            fadeAlpha = 0f;
+            IsMoving = false;
         }
 
         Quaternion RawGyro()
@@ -199,6 +345,9 @@ namespace MM806.Runtime
             if (InputAdapter.Down(Cmd.ToggleStereo)) ToggleStereo();
             if (Stereo) LensKeys();
             ApplyHead();
+            float dt = Time.unscaledDeltaTime;
+            UpdateMove(dt);
+            UpdateHeadPosition(dt);
         }
 
         void LensKeys()

@@ -30,8 +30,15 @@ furn=[aabb(0.4,.43,6.55,.65,.86,1.3,'Counter'),aabb(4.62,1.05,5.62,.6,2.1,1.1,'P
 # visual-only approximations of CC0 models (no colliders)
 vis=[aabb(.38,.43,5.55,.55,.86,.6,'stove~'),aabb(2.6,.36,1.9,2.0,.72,.9,'sofa~'),aabb(2.0,.22,3.1,.8,.45,.8,'coffee~'),
      aabb(3.7,.47,4.62,.8,.95,.4,'TV~'),aabb(.36,1.0,3.4,.4,2.0,1.0,'bookshelf~'),aabb(4.5,.42,4.5,.5,.84,.5,'plant~'),
-     aabb(.25,.3,8.6,.2,.6,.2,'extinguisher~'),aabb(.78,1.32,7.2,.34,.72,.12,'coatR'),aabb(1.2,1.34,7.2,.32,.68,.12,'coatB'),
-     aabb(.88,.13,7.14,.12,.26,.28,'bootL'),aabb(1.06,.13,7.14,.12,.26,.28,'bootR')]
+     aabb(.25,.3,8.6,.2,.6,.2,'extinguisher~'),aabb(.78,1.3,7.22,.52,.86,.16,'coatR'),aabb(1.2,1.28,7.22,.52,.86,.16,'coatB'),
+     aabb(.99,.2,7.12,.42,.4,.34,'rubber_boots~'),
+     # v4 detail layer (HouseDetail.cs / HouseBuilder.cs): items taller than 0.5 m inside the house
+     aabb(.25,1.8,5.6,.35,.7,.7,'upperCabinetS'),aabb(.25,1.8,7.0,.35,.7,.5,'upperCabinetN'),aabb(.29,1.405,5.55,.43,.09,.62,'hood'),
+     aabb(4.74,.9,7.84,.38,1.8,.72,'laundryShelves~'),aabb(2.9,.275,8.72,.45,.55,.42,'trashbag~'),
+     aabb(6.765,.47,8.15,.34,.94,.94,'shoeCabinet'),aabb(5.225,.45,8.1,.3,.9,.9,'console'),
+     aabb(10.97,.3,6.25,1.9,.6,1.5,'bed'),aabb(11.89,.62,6.25,.06,1.02,1.54,'headboard'),aabb(11.62,.3,5.32,.45,.6,.42,'nightstand~'),
+     aabb(1.12,.45,1.85,.5,.9,.5,'sideTable+lamp~'),aabb(.4,.47,2.62,.5,.95,.5,'plant04~'),
+     aabb(9.4,.45,4.7,.84,.9,.48,'vanity'),aabb(8.0,.4,4.7,.4,.8,.5,'toilet')]
 def ray_box(o,d,b):
     tmin,tmax=-1e9,1e9
     for i,(lo,hi) in enumerate([(b[0],b[1]),(b[2],b[3]),(b[4],b[5])]):

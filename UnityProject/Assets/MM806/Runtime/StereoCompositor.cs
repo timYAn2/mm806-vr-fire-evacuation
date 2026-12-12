@@ -5,6 +5,10 @@
 // and the outer ring has alpha 0 so each circle fades to black. Outside the circles is pure black.
 // Lens parameters are saved in PlayerPrefs ("MM806.lens.*"). Meshes and textures are rebuilt only
 // when a parameter or the screen size changes, so there are no per-frame allocations.
+// Colour grade (Quality.High only): the same shader applies a cheap filmic curve (normalised ACES
+// fit), a little contrast and a mild warm tint. In mono (desktop) view the mono camera renders into
+// a screen-size texture that this compositor draws full-screen through the shader, with a soft
+// vignette; with the grade off (or Quality Low) the mono camera renders straight to the screen.
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -33,6 +37,13 @@ namespace MM806.Runtime
         public float verticalOffset = DefaultVerticalOffset;
         public float renderScale = 1f;
 
+        [Header("Colour grade (Quality.High)")]
+        public float gradeExposure = 1.1f;   // pre-curve exposure, keeps midtones from crushing
+        public float toneMix = 0.6f;         // how much of the filmic curve is blended in
+        public float contrast = 1.06f;       // around mid grey, in perceptual space
+        public float warmth = 0.035f;        // + red / - blue tint
+        public float monoVignette = 0.35f;   // mono view only; stereo lenses already have a round rim
+
         Camera cam, leftEye, rightEye;
         RenderTexture leftRT, rightRT;
         Mesh leftMesh, rightMesh;
@@ -45,8 +56,45 @@ namespace MM806.Runtime
         int screenW, screenH;
         bool active;
 
+        // mono graded path
+        Camera monoCam;
+        bool monoCamHdr;
+        RenderTexture monoRT;
+        Mesh monoMesh;
+        Material monoMat;
+        Renderer monoRenderer;
+        int monoW, monoH;
+        bool monoGraded;
+        bool gradeEnabled = true;
+
+        static readonly int GradeId = Shader.PropertyToID("_Grade");
+        static readonly int VignetteId = Shader.PropertyToID("_Vignette");
+        static readonly int ExposureId = Shader.PropertyToID("_Exposure");
+        static readonly int ToneMixId = Shader.PropertyToID("_ToneMix");
+        static readonly int ContrastId = Shader.PropertyToID("_Contrast");
+        static readonly int WarmthId = Shader.PropertyToID("_Warmth");
+
         public Camera CompositorCamera { get { return cam; } }
         public bool Active { get { return active; } }
+        /// <summary>True when the colour grade is applied (grade enabled and Quality.High).</summary>
+        public bool GradeActive { get { return gradeEnabled && Quality.High; } }
+        /// <summary>True when the mono view is going through the graded full-screen pass.</summary>
+        public bool MonoGraded { get { return monoGraded; } }
+
+        /// <summary>Manual grade toggle (it is also off whenever Quality.High is false).</summary>
+        public void SetGrade(bool on)
+        {
+            gradeEnabled = on;
+            RefreshGrade();
+        }
+
+        /// <summary>Registers the mono (desktop) camera so the graded mono path can be used.</summary>
+        public void AttachMono(Camera mono)
+        {
+            monoCam = mono;
+            if (mono != null) monoCamHdr = mono.allowHDR;
+            RefreshGrade();
+        }
 
         public static StereoCompositor Create(Camera left, Camera right)
         {
@@ -97,11 +145,16 @@ namespace MM806.Runtime
                     tris[t++] = b; tris[t++] = c; tris[t++] = d;
                 }
 
+            monoMat = new Material(shader) { name = "MM806_LensMono_runtime" };
+
             leftMesh = MakeLens("LeftLens", leftMat, out leftRenderer);
             rightMesh = MakeLens("RightLens", rightMat, out rightRenderer);
+            monoMesh = MakeLens("MonoFullscreen", monoMat, out monoRenderer);
 
             Load();
             RebuildMeshes();
+            Quality.Changed += RefreshGrade;
+            RefreshGrade();
         }
 
         Mesh MakeLens(string name, Material mat, out Renderer r)
@@ -131,14 +184,126 @@ namespace MM806.Runtime
             cam.enabled = on;
             leftRenderer.enabled = on;
             rightRenderer.enabled = on;
-            if (on) RebuildAll();
-            else ReleaseTargets();
+            if (on) { SetMonoGraded(false); RebuildAll(); }
+            else { ReleaseTargets(); UpdateMonoPath(); }
         }
 
         void LateUpdate()
         {
-            if (!active) return;
-            if (Screen.width != screenW || Screen.height != screenH) RebuildAll();
+            if (active)
+            {
+                if (Screen.width != screenW || Screen.height != screenH) RebuildAll();
+            }
+            else if (monoGraded && (Screen.width != monoW || Screen.height != monoH)) CreateMonoTarget();
+        }
+
+        // ---- colour grade and mono path -------------------------------------------------
+
+        void RefreshGrade()
+        {
+            if (leftMat == null) return;
+            PushGrade(leftMat, 0f);
+            PushGrade(rightMat, 0f);
+            PushGrade(monoMat, monoVignette);
+            UpdateMonoPath();
+        }
+
+        void OnValidate()
+        {
+            if (Application.isPlaying) RefreshGrade();
+        }
+
+        void PushGrade(Material m, float vignette)
+        {
+            if (m == null) return;
+            bool on = GradeActive;
+            m.SetFloat(GradeId, on ? 1f : 0f);
+            m.SetFloat(VignetteId, on ? Mathf.Clamp01(vignette) : 0f);
+            m.SetFloat(ExposureId, gradeExposure);
+            m.SetFloat(ToneMixId, Mathf.Clamp01(toneMix));
+            m.SetFloat(ContrastId, contrast);
+            m.SetFloat(WarmthId, warmth);
+        }
+
+        void UpdateMonoPath()
+        {
+            SetMonoGraded(!active && monoCam != null && GradeActive);
+        }
+
+        void SetMonoGraded(bool on)
+        {
+            if (cam == null) return;
+            if (on == monoGraded)
+            {
+                if (on && monoRT == null) CreateMonoTarget();
+                if (on) { monoRenderer.enabled = true; cam.enabled = true; }   // SetActive(false) may have just disabled the camera
+                return;
+            }
+            monoGraded = on;
+            if (on)
+            {
+                monoCamHdr = monoCam.allowHDR;
+                monoCam.allowHDR = false;   // LDR target: skip the HDR intermediate buffer
+                CreateMonoTarget();
+                monoRenderer.enabled = true;
+                cam.enabled = true;
+            }
+            else
+            {
+                ReleaseMonoTarget();
+                if (monoRenderer != null) monoRenderer.enabled = false;
+                cam.enabled = active;
+            }
+        }
+
+        void CreateMonoTarget()
+        {
+            ReleaseMonoRT();
+            monoW = Screen.width;
+            monoH = Screen.height;
+            monoRT = MakeTarget("MonoGradeRT", Mathf.Max(16, monoW), Mathf.Max(16, monoH));
+            int aa = QualitySettings.antiAliasing;
+            if (aa > 1 && monoRT.antiAliasing != aa)
+            {
+                monoRT.Release();
+                monoRT.antiAliasing = aa;
+                monoRT.Create();
+            }
+            monoCam.targetTexture = monoRT;
+            monoMat.mainTexture = monoRT;
+            BuildFullscreen();
+        }
+
+        void ReleaseMonoRT()
+        {
+            if (monoCam != null && monoCam.targetTexture == monoRT) monoCam.targetTexture = null;
+            if (monoMat != null) monoMat.mainTexture = null;
+            Free(ref monoRT);
+        }
+
+        void ReleaseMonoTarget()
+        {
+            ReleaseMonoRT();
+            if (monoCam != null)
+            {
+                monoCam.targetTexture = null;
+                monoCam.allowHDR = monoCamHdr;
+            }
+            monoW = monoH = 0;
+        }
+
+        void BuildFullscreen()
+        {
+            float sw = Screen.width, sh = Screen.height;
+            if (monoMesh == null || sw < 1f || sh < 1f) return;
+            float aspect = sw / sh;
+            monoMesh.Clear();
+            monoMesh.vertices = new[] { new Vector3(-aspect, -1f, 0f), new Vector3(aspect, -1f, 0f), new Vector3(aspect, 1f, 0f), new Vector3(-aspect, 1f, 0f) };
+            monoMesh.uv = new[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f) };
+            var w = new Color32(255, 255, 255, 255);
+            monoMesh.colors32 = new[] { w, w, w, w };
+            monoMesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+            monoMesh.RecalculateBounds();
         }
 
         void RebuildAll()
@@ -198,7 +363,11 @@ namespace MM806.Runtime
 
         void OnDestroy()
         {
+            Quality.Changed -= RefreshGrade;
             ReleaseTargets();
+            ReleaseMonoTarget();
+            if (monoMesh != null) Destroy(monoMesh);
+            if (monoMat != null) Destroy(monoMat);
             if (leftMesh != null) Destroy(leftMesh);
             if (rightMesh != null) Destroy(rightMesh);
             if (leftMat != null) Destroy(leftMat);

@@ -41,6 +41,8 @@ namespace MM806.Runtime
         Mesh ringMesh;
         Color32[] ringColors;
         int ringLit = -1;
+        float ringShown;            // smoothed progress actually drawn
+        const float RingSmoothRate = 18f, RingMaxLag = 0.06f;
 
         public GazeTarget Current { get { return current; } }
 
@@ -103,19 +105,27 @@ namespace MM806.Runtime
             return m;
         }
 
-        /// <summary>Shows dwell progress 0..1; progress &lt;= 0 hides the ring.</summary>
+        /// <summary>Shows dwell progress 0..1 (smoothed); progress &lt;= 0 hides the ring at once.</summary>
         void SetRingProgress(float p)
         {
             if (ringRenderer == null) return;
             bool show = p > 0f;
             if (ringRenderer.enabled != show) ringRenderer.enabled = show;
-            if (!show) { ringLit = -1; return; }
-            int lit = Mathf.Clamp(Mathf.CeilToInt(p * RingSegments), 0, RingSegments);
-            if (lit == ringLit) return;
-            ringLit = lit;
+            if (!show) { ringLit = -1; ringShown = 0f; return; }
+            // ease towards the true value, but never lag it by more than a few percent
+            ringShown = Mathf.Lerp(ringShown, p, Ease.Damp(RingSmoothRate, Time.unscaledDeltaTime));
+            ringShown = Mathf.Clamp(ringShown, p - RingMaxLag, p);
+            float segs = ringShown * RingSegments;
+            int full = Mathf.Clamp(Mathf.FloorToInt(segs), 0, RingSegments);
+            // the leading segment brightens gradually (8 steps) instead of popping on
+            int partial = full < RingSegments ? Mathf.Clamp(Mathf.RoundToInt((segs - full) * 8f), 0, 8) : 0;
+            int key = full * 9 + partial;
+            if (key == ringLit) return;
+            ringLit = key;
+            var lead = Color32.Lerp(RingTrack, RingFill, partial / 8f);
             for (int i = 0; i < RingSegments; i++)
             {
-                var c = i < lit ? RingFill : RingTrack;
+                var c = i < full ? RingFill : i == full ? lead : RingTrack;
                 int k = i * 4;
                 ringColors[k] = c; ringColors[k + 1] = c; ringColors[k + 2] = c; ringColors[k + 3] = c;
             }

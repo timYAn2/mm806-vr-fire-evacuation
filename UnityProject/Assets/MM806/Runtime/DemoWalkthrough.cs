@@ -136,6 +136,9 @@ namespace MM806.Runtime
             yield return Move("N00");
             Cap("Tutorial: doors open the same way");
             yield return Door("D_CLOSET");
+            Cap("Tutorial: STAY LOW crouches below the smoke layer; look again to stand");
+            yield return GazeAt(game.StayLowButton, 1.5f);
+            yield return GazeAt(game.StayLowButton, 0.8f);
             if (withMap)
             {
                 Cap("Tutorial (map group only): open a PRACTICE map from the belt button");
