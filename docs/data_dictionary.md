@@ -109,3 +109,7 @@ Sampled at 5 Hz from session start to session end. `analysis/route_overlay.py` d
 file when present and otherwise falls back to the node path rebuilt from `ARRIVE_NODE` rows.
 
 `SMOKE_ENTER` is **not** logged (smoke exposure is not an outcome in this study).
+
+## Startup frame-time file (`<session_id>_startup_frames.csv`)
+
+Written when the session ends, if frame recording is on. It covers the first 15 s after START (session begin), including the tutorial start, so the moment of "stutter on entering" can be measured. Columns: `session_id, frame, t_s` (seconds since session begin), `dt_ms` (unscaled frame time), `state` (UI state: Tutorial, AlarmPending, Evacuation…), `stereo` (0/1), `platform`. Scripted walkthrough rounds that take screenshots show long frames from the capture itself; judge hitches on rounds without screenshots or on a device.

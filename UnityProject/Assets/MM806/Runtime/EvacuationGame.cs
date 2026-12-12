@@ -72,6 +72,11 @@ namespace MM806.Runtime
         const double TraceInterval = 0.2;   // 5 Hz position trace
 
         readonly List<float> frameMs = new List<float>();
+        // frames from START (session begin) for the first StartupWindowS seconds: the "stutter on entering" moment
+        const float StartupWindowS = 15f;
+        readonly List<float> startMs = new List<float>(), startT = new List<float>();
+        readonly List<string> startPhase = new List<string>();
+        readonly Dictionary<string, double> doorTouchedAt = new Dictionary<string, double>();
         readonly List<double> frameT = new List<double>();
         readonly List<string> frameNode = new List<string>();
         string perfSummary = "";
@@ -322,6 +327,7 @@ namespace MM806.Runtime
             session = new EvacuationSession(layout, id, condition, timeLimitS, logger);
             session.Logged += OnLogged;
             t0 = Time.unscaledTimeAsDouble;
+            startMs.Clear(); startT.Clear(); startPhase.Clear(); doorTouchedAt.Clear();
             session.Begin(T());
             session.LogRuntime("CONFIG", "runtime", string.Format(CultureInfo.InvariantCulture,
                 "app={0};unity={1};platform={2};device={3};stereo={4};dwell_s={5:0.00};volume={6:0.00}",
@@ -487,7 +493,7 @@ namespace MM806.Runtime
             switch (reason)
             {
                 case EndReason.Arrived: feedbackTitle.text = "You reached the assembly point"; break;
-                case EndReason.Timeout: feedbackTitle.text = "Time is up - in a real fire, get out at once and call 911"; break;
+                case EndReason.Timeout: feedbackTitle.text = "Time is up"; break;
                 default: feedbackTitle.text = "Session stopped"; break;
             }
             feedbackTitle.color = reason == EndReason.Arrived ? new Color(0.5f, 1f, 0.55f) : new Color(1f, 0.75f, 0.4f);
@@ -502,7 +508,8 @@ namespace MM806.Runtime
             if (s == null) return;
             var sb = new StringBuilder();
             sb.AppendFormat(CultureInfo.InvariantCulture, "Time since alarm: {0:0.0} s (limit {1:0} s)\n", s.DurationSinceAlarm, s.TimeLimitS);
-            sb.Append("Remember: feel a door before opening it, use the exit away\nfrom the fire, close doors behind you, never go back inside.\n");
+            if (s.EndReasonValue == EndReason.Timeout) sb.Append("In a real fire, get out at once and call 911.\n");
+            sb.Append("Remember:\n - feel a door before you open it\n - use the exit away from the fire\n - close doors behind you; never go back inside\n");
             if (showScoreToParticipant)
             {
                 sb.AppendFormat("Route errors: {0}  (entered fire side {1}, tried to pass fire {2})\n", s.RouteErrors, s.WrongBranchEntries, s.BlockedAttempts);
@@ -554,6 +561,12 @@ namespace MM806.Runtime
         void OnDoorGaze(string doorId)
         {
             if (session == null || (state != UiState.Tutorial && state != UiState.Evacuation)) return;
+            var ld = layout.Door(doorId);
+            if (ld != null && ld.hot && state == UiState.Evacuation && !session.IsDoorOpen(doorId))
+            {
+                double touched;
+                if (!doorTouchedAt.TryGetValue(doorId, out touched) || T() - touched < 1.0) return;  // feel it first
+            }
             if (session.ToggleDoor(doorId, T()))
             {
                 house.doors[doorId].SetOpen(session.IsDoorOpen(doorId));
@@ -570,6 +583,7 @@ namespace MM806.Runtime
             var d = layout.Door(doorId);
             bool hot = d != null && d.hot && state == UiState.Evacuation;
             session.LogRuntime("DOOR_TOUCH", doorId, hot ? "hot=1" : "hot=0", T());
+            if (!doorTouchedAt.ContainsKey(doorId)) doorTouchedAt[doorId] = T();
             hud.Toast(hot ? "The door feels HOT. Fire may be behind it." : "The door feels cool.", 2.5f);
         }
 
@@ -641,7 +655,7 @@ namespace MM806.Runtime
                         // on the line from the participant through the centre of the opening, 0.9 m beyond it
                         var from = HouseBuilder.NodePos(layout.Node(session.CurrentNode));
                         var through = c - from; through.y = 0f;
-                        if (Vector3.Distance(home, c) > 1.1f && through.sqrMagnitude > 0.01f) pos = c + through.normalized * 0.9f;
+                        if (Vector3.Distance(home, c) > 0.8f && through.sqrMagnitude > 0.01f) pos = c + through.normalized * 0.9f;
                     }
                     kv.Value.transform.position = pos;
                 }
@@ -662,6 +676,12 @@ namespace MM806.Runtime
         void Update()
         {
             if (layout == null) return;
+            if (recordFrameTimes && session != null && session.Phase != SessionPhase.Ended && T() < StartupWindowS)
+            {
+                startMs.Add(Time.unscaledDeltaTime * 1000f);
+                startT.Add((float)T());
+                startPhase.Add(state.ToString());
+            }
             if (InputAdapter.Down(Cmd.VolumeUp)) ChangeVolume(0.1f);
             if (InputAdapter.Down(Cmd.VolumeDown)) ChangeVolume(-0.1f);
 
@@ -774,6 +794,17 @@ namespace MM806.Runtime
         void WriteFrameTimes()
         {
             perfSummary = "";
+            if (recordFrameTimes && session != null && startMs.Count > 0)
+            {
+                var sp = Path.Combine(Application.persistentDataPath, "MM806_sessions", session.SessionId + "_startup_frames.csv");
+                using (var w = new StreamWriter(sp, false, new UTF8Encoding(false)))
+                {
+                    w.Write("session_id,frame,t_s,dt_ms,state,stereo,platform\n");
+                    for (int i = 0; i < startMs.Count; i++)
+                        w.Write(string.Format(CultureInfo.InvariantCulture, "{0},{1},{2:0.000},{3:0.000},{4},{5},{6}\n",
+                            session.SessionId, i, startT[i], startMs[i], startPhase[i], rig.Stereo ? 1 : 0, Application.platform));
+                }
+            }
             if (!recordFrameTimes || session == null || frameMs.Count < 10) return;
             var path = Path.Combine(Application.persistentDataPath, "MM806_sessions", session.SessionId + "_frames.csv");
             using (var w = new StreamWriter(path, false, new UTF8Encoding(false)))

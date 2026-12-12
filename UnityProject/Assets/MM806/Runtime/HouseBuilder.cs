@@ -209,11 +209,14 @@ namespace MM806.Runtime
             Box(furniture, "MudroomBench", new Vector3(2.2f, 0.22f, 8.2f), new Vector3(0.45f, 0.44f, 1.1f), new Color(0.5f, 0.36f, 0.22f), lib);
             Place(cat, furniture, "korean_fire_extinguisher_01", 0.25f, 8.6f, 90f, 0.6f);
             // cue on the kitchen side of the mudroom door (fair without the map): coat hooks with coats and boots
-            Box(furniture, "CoatHookRail", new Vector3(1.0f, 1.65f, 7.36f), new Vector3(0.7f, 0.06f, 0.05f), new Color(0.35f, 0.25f, 0.16f), lib, false);
-            Box(furniture, "CoatRed", new Vector3(0.82f, 1.3f, 7.3f), new Vector3(0.3f, 0.65f, 0.1f), new Color(0.62f, 0.14f, 0.12f), lib, false);
-            Box(furniture, "CoatBlue", new Vector3(1.18f, 1.32f, 7.3f), new Vector3(0.28f, 0.6f, 0.1f), new Color(0.16f, 0.26f, 0.45f), lib, false);
-            Box(furniture, "BootL", new Vector3(0.9f, 0.12f, 7.22f), new Vector3(0.12f, 0.24f, 0.26f), new Color(0.15f, 0.13f, 0.12f), lib, false);
-            Box(furniture, "BootR", new Vector3(1.08f, 0.12f, 7.22f), new Vector3(0.12f, 0.24f, 0.26f), new Color(0.15f, 0.13f, 0.12f), lib, false);
+            Box(furniture, "CoatHookRail", new Vector3(1.0f, 1.72f, 7.28f), new Vector3(0.8f, 0.07f, 0.04f), new Color(0.35f, 0.25f, 0.16f), lib, false);
+            Box(furniture, "CoatRed", new Vector3(0.78f, 1.32f, 7.2f), new Vector3(0.34f, 0.72f, 0.12f), new Color(0.66f, 0.14f, 0.12f), lib, false);
+            Box(furniture, "CoatRedShoulders", new Vector3(0.78f, 1.64f, 7.21f), new Vector3(0.24f, 0.1f, 0.1f), new Color(0.6f, 0.12f, 0.1f), lib, false);
+            Box(furniture, "CoatBlue", new Vector3(1.2f, 1.34f, 7.2f), new Vector3(0.32f, 0.68f, 0.12f), new Color(0.16f, 0.26f, 0.45f), lib, false);
+            Box(furniture, "CoatBlueShoulders", new Vector3(1.2f, 1.64f, 7.21f), new Vector3(0.22f, 0.1f, 0.1f), new Color(0.14f, 0.22f, 0.4f), lib, false);
+            Box(furniture, "BootL", new Vector3(0.88f, 0.13f, 7.14f), new Vector3(0.12f, 0.26f, 0.28f), new Color(0.15f, 0.13f, 0.12f), lib, false);
+            Box(furniture, "BootR", new Vector3(1.06f, 0.13f, 7.14f), new Vector3(0.12f, 0.26f, 0.28f), new Color(0.15f, 0.13f, 0.12f), lib, false);
+            Box(furniture, "Doormat", new Vector3(1.95f, 0.012f, 6.95f), new Vector3(0.85f, 0.02f, 0.5f), new Color(0.3f, 0.22f, 0.14f), lib, false);
             // laundry (x 2.55-5, z 7.4-9): dead end with no outside door
             Box(furniture, "Washer", new Vector3(4.6f, 0.45f, 8.55f), new Vector3(0.62f, 0.9f, 0.62f), new Color(0.95f, 0.95f, 0.96f), lib);
             Box(furniture, "Dryer", new Vector3(3.95f, 0.45f, 8.55f), new Vector3(0.62f, 0.9f, 0.62f), new Color(0.95f, 0.95f, 0.96f), lib);

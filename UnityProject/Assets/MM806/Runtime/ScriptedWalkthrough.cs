@@ -58,6 +58,8 @@ namespace MM806.Runtime
                 File.Copy(p, dst, true);
                 var frames = p.Replace(".csv", "_frames.csv");
                 if (File.Exists(frames)) File.Copy(frames, Path.Combine(dataOut, Path.GetFileName(frames)), true);
+                var startup = p.Replace(".csv", "_startup_frames.csv");
+                if (File.Exists(startup)) File.Copy(startup, Path.Combine(dataOut, Path.GetFileName(startup)), true);
                 var trace = p.Replace(".csv", "_trace.csv");
                 if (File.Exists(trace)) File.Copy(trace, Path.Combine(dataOut, Path.GetFileName(trace)), true);
             }
@@ -209,7 +211,7 @@ namespace MM806.Runtime
             yield return Move("N04");
             yield return Move("N03");
             yield return Move("N08");
-            LookAt(1.95f, 5.0f);
+            LookAt(2.45f, 5.0f);
             yield return Touch("D_KL");                     // hot door: warning, never an error
             yield return Shot("12a_touch_hot_door");
             yield return Door("D_LAUNDRY");

@@ -75,3 +75,10 @@
 - **Traces:** each session writes `<session>_trace.csv` at 5 Hz; `analysis/route_overlay.py` draws the group route figure (simulated data for now).
 - **Checks:** EditMode 14/14, Python unittest 8/8, fixtures 7/7 in both C# and Python, walkthrough 4/4 PASS (`docs/screenshots/final/`). The iOS Xcode project was exported (`Builds/iOS`) and the macOS app built. An independent playability review is in `docs/review/playability_review.md`, with fixes for B1, B2 (partial), M1, M2 and M4.
 - **Team only:** install Xcode and sign in with the team Apple ID, turn on iPhone Developer Mode, check lens fusion and the 60 fps target on the device, reinstall before Dec 16, get ethics approval, run the pilot, and assign the five roles.
+
+## 2026-12-11 (night) — second review fixes and v4 prompt
+
+- Second independent review (`docs/review/playability_rereview.md`) verified with `tools/sightline_check.py` (now in the repo). Fixed: mudroom door swing, kitchen–living opening moved, laundry node out of the dryer, coat cue visible, hot door must be felt ≥ 1 s before a tap opens it, timeout page layout, new `_startup_frames.csv`.
+- Checks: EditMode 14/14, Python 8/8, fixtures 7/7 (C# and Python), compare_impl 0 differences, walkthrough 4/4, every door edge visible in both directions.
+- Desktop startup frames: START frame 2.9–13.1 ms; frames over 50 ms only in rounds that take screenshots.
+- Next: `docs/final_polish_prompt_v4.md` (visual and realism polish, rules frozen).
