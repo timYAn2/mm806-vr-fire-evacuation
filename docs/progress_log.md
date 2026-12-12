@@ -82,3 +82,13 @@
 - Checks: EditMode 14/14, Python 8/8, fixtures 7/7 (C# and Python), compare_impl 0 differences, walkthrough 4/4, every door edge visible in both directions.
 - Desktop startup frames: START frame 2.9–13.1 ms; frames over 50 ms only in rounds that take screenshots.
 - Next: `docs/final_polish_prompt_v4.md` (visual and realism polish, rules frozen).
+
+## 2026-12-12 — v4 polish (`docs/final_polish_prompt_v4.md`)
+
+- **Look:** night scene (Poly Haven HDRI sky, moonlight, one warm lamp per room, street and porch lights); 2K ambientCG PBR materials (colour, normal, roughness, AO) for floors, walls, tiles, doors, counters, siding, roof, paving; 23 more Poly Haven models (dense ones swapped for primitives on the Low tier); trims, door casings, panelled doors, nine windows, light switches, fake contact shadows.
+- **Outside:** siding and roof on the house, porch, driveway with a covered car, street with lamps, neighbour houses with lit windows, distant silhouettes, assembly sign; a waving neighbour and a siren with red/blue lights on arrival.
+- **Fire:** flipbook flames and smoke (Unity Labs), the fire light casts the only real-time shadow (High tier), a smoke layer sinks from each ceiling, power cut after the alarm (20/40/60 s), muffled fire through walls, coughing, heartbeat in the last 30 s, glass/thud one-shots, a glowing gap under hot doors.
+- **New behaviour (runtime events only):** STAY LOW (crouch to 0.9 m under the smoke; tutorial step) logs `STAY_LOW`; closing the door you just came through logs `DOOR_CLOSED_BEHIND`. Rules, node graph, fixtures and the core library are unchanged (`git diff pre-polish-v4` on `Core/`, `Tests/`, `evac_core.py`, `house_layout.json` is empty).
+- **Motion:** 0.25 s glide with a tunnel ring (instant mode on the facilitator panel), door easing, panel pop-in, dwell ring smoothing, red edge flash on a blocked move.
+- **Facilitator panel:** lens spacing and distortion buttons, movement style, Quality High/Low (phones start on Low).
+- **Checks:** fixtures 7/7 C# and Python, compare_impl 0 differences, Python unittest OK, sightline check (now with the 0.9 m eye), walkthrough 4/4 PASS. Before/after grid `docs/screenshots/before_after_v4.png`; numbers in `docs/perf_budget.md` (desktop only; High tier is over the phone budget, Low is about 3× lighter).

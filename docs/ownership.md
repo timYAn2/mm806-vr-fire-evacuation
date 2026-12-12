@@ -28,3 +28,12 @@ All lanes ran inside the Claude Code worktree; one editor per file at any time.
 | Study design, ethics approval, pilot | _TBD_ |
 | Data and analysis (logs, traces, route figures) | _TBD_ |
 | Report, slides and demo video | _TBD_ |
+
+## v4 polish lanes (2026-12-12, `docs/final_polish_prompt_v4.md`)
+
+| Lane | Files | Owner |
+| --- | --- | --- |
+| Main (lighting, fire, STAY LOW, tour, imports, builds) | `EvacuationGame.cs`, `Hazards.cs`, `SceneLighting.cs`, `Quality.cs`, `ScriptedWalkthrough.cs`, `InputAdapter.cs`, `Editor/*` | Claude Code (main session) |
+| V — house detail and exterior | `HouseBuilder.cs`, `HouseDetail.cs`, `Exterior.cs`, `tools/sightline_check.py` | Claude Code sub-agent V (then main session) |
+| F — motion and lens grade | `Tween.cs`, `PlayerRig.cs`, `Hud.cs`, `Gaze.cs`, `Interactables.cs`, `MapPanel.cs`, `StereoCompositor.cs`, `MM806_LensComposite.shader` | Claude Code sub-agent F (then main session) |
+| Reviews (read-only) | `docs/review/v4_visual_review.md`, `docs/review/v4_playability_review.md` | two review sub-agents |

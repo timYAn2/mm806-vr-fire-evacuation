@@ -82,6 +82,7 @@ python tools/compare_impl.py
 | feel a door (hot / cool) | rest the gaze on a closed door | same |
 | map (map condition) | M, or look down at **MAP** (the same button closes it) | look down at **MAP** |
 | stop the session | Esc, or keep looking at **EXIT** for 3 s | keep looking at **EXIT** |
+| stay low (crouch under the smoke) / stand up | L, or look down at **STAY LOW** | look down at **STAY LOW** |
 | facilitator panel (condition, time, volume, Study/Demo mode) | F | triple-tap the top-left corner of the screen before the phone goes into the viewer |
 | choose condition (facilitator) | 1 = map, 2 = no map | A / B buttons on the facilitator panel |
 | start the round (participant) | Enter, or look at **START** | look at **START** |
@@ -90,11 +91,14 @@ python tools/compare_impl.py
 | stereo (two circular lenses) on/off | V | starts in stereo on phones |
 | lens spacing / distortion / reset (stereo only) | `,` `.` / `;` `'` / `0` | saved per device (PlayerPrefs) |
 | show/hide details on end screen | S | Demo mode shows them by default |
+| movement style: smooth glide / instant (facilitator) | facilitator panel | facilitator panel |
+| quality High / Low (facilitator; phones start on Low) | facilitator panel | facilitator panel |
+| lens spacing / distortion (facilitator) | facilitator panel −/+ buttons | facilitator panel −/+ buttons |
 
 One round: neutral welcome panel (the participant never sees the condition) → facilitator picks A or B →
 START → tutorial in the bedroom (look around, move, feel and open the practice closet, practice map in the
-map condition only, return, READY) → alarm after 2 s from the smoke detectors → evacuation with fire,
-distance fog and smoke cards, hot doors → end screen (arrived / time is up / stopped) with safety reminders
+map condition only, STAY LOW, return, READY) → alarm after 2 s from the smoke detectors → evacuation at night with flipbook fire,
+a smoke layer that sinks from the ceiling, a power cut, muffled fire sounds, hot doors → end screen (arrived / time is up / stopped) with safety reminders
 (details in Demo mode) → Restart resets doors, timer, smoke, map and opens a new log file.
 
 The house has two junctions: **J1** in the hallway (west to the kitchen is correct; south leads toward the
