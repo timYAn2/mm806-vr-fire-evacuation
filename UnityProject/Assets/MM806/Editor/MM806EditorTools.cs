@@ -178,6 +178,18 @@ namespace MM806.EditorTools
             EditorApplication.isPlaying = true;
         }
 
+        /// <summary>Command line (WITH graphics, so frames can be captured):
+        ///   Unity -projectPath UnityProject -executeMethod MM806.EditorTools.MM806Menu.BatchRecordDemo
+        /// Rebuilds the scene, records the narrated demo to docs/demo/ and exits.</summary>
+        public static void BatchRecordDemo()
+        {
+            CreateSceneNoPrompt();
+            EditorSceneManager.OpenScene(ScenePath);
+            SessionState.SetBool("MM806_ExitAfterDemo", true);
+            SessionState.SetBool("MM806_Demo", true);
+            EditorApplication.isPlaying = true;
+        }
+
         [MenuItem("MM806/Open Session Log Folder", priority = 20)]
         public static void OpenLogs()
         {

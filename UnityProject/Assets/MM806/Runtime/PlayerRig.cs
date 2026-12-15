@@ -350,12 +350,80 @@ namespace MM806.Runtime
             if (InputAdapter.Down(Cmd.TurnRight)) transform.Rotate(0, 30f, 0);
             if (InputAdapter.Down(Cmd.Recenter)) Recenter();
             if (InputAdapter.Down(Cmd.ToggleStereo)) ToggleStereo();
+            UpdateTouchButtons();
             if (Stereo) LensKeys();
             ApplyHead();
             float dt = Time.unscaledDeltaTime;
             UpdateMove(dt);
             UpdateHeadPosition(dt);
         }
+
+        // ---- phone on-screen buttons -------------------------------------------------------
+        // For holding the phone in the hand: Recenter (top-right corner) resets the gyro yaw to the current
+        // heading; the view button (bottom-right corner) switches between the two-lens VR view and a single
+        // first-person view. In VR they shrink until they sit outside the right lens circle, so they never
+        // show inside the headset. Taps are hit-tested here (not by IMGUI) and never count as Confirm.
+        public bool showTouchButtons = true;
+        Rect recenterButton, viewButton;                 // screen pixels, origin bottom left
+        readonly Rect[] buttonRects = new Rect[2];
+        static readonly Rect[] NoButtons = new Rect[0];
+        GUIStyle touchStyle;
+
+        void UpdateTouchButtons()
+        {
+            if (!showTouchButtons || !Application.isMobilePlatform)
+            {
+                InputAdapter.TouchButtons = NoButtons;
+                return;
+            }
+            float w = Screen.width, h = Screen.height;
+            float margin = 0.035f * h, size = 0.2f * h;
+            if (Stereo && lens != null)
+            {
+                Vector2 c; float r;
+                lens.RightLensScreenCircle(out c, out r);
+                r += 0.01f * h;                           // small gap to the lens rim
+                while (size > 0.08f * h && !(Clear(Corner(w, h, margin, size, true), c, r)
+                                             && Clear(Corner(w, h, margin, size, false), c, r)))
+                    size -= 0.005f * h;
+            }
+            recenterButton = buttonRects[0] = Corner(w, h, margin, size, true);
+            viewButton = buttonRects[1] = Corner(w, h, margin, size, false);
+            InputAdapter.TouchButtons = buttonRects;
+            if (InputAdapter.TapBeganIn(recenterButton)) Recenter();
+            else if (InputAdapter.TapBeganIn(viewButton)) ToggleStereo();
+        }
+
+        static Rect Corner(float w, float h, float margin, float size, bool top)
+        {
+            return new Rect(w - margin - size, top ? h - margin - size : margin, size, size);
+        }
+
+        /// <summary>True when no point of the rect lies inside the circle.</summary>
+        static bool Clear(Rect rect, Vector2 c, float r)
+        {
+            float dx = Mathf.Clamp(c.x, rect.xMin, rect.xMax) - c.x;
+            float dy = Mathf.Clamp(c.y, rect.yMin, rect.yMax) - c.y;
+            return dx * dx + dy * dy >= r * r;
+        }
+
+        void OnGUI()
+        {
+            if (InputAdapter.TouchButtons.Length == 0 || Event.current.type != EventType.Repaint) return;
+            if (touchStyle == null)
+            {
+                touchStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
+                touchStyle.normal.textColor = Color.white;
+            }
+            touchStyle.fontSize = Mathf.RoundToInt(recenterButton.height * 0.17f);
+            var old = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, 0.7f);
+            GUI.Box(ToGui(recenterButton), "Recenter", touchStyle);
+            GUI.Box(ToGui(viewButton), Stereo ? "1st\nperson" : "VR\nview", touchStyle);
+            GUI.color = old;
+        }
+
+        static Rect ToGui(Rect r) { return new Rect(r.x, Screen.height - r.yMax, r.width, r.height); }
 
         void LensKeys()
         {

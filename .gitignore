@@ -70,3 +70,5 @@ docs/demo/_*.jpg
 # Demo videos and audio are large binaries; keep them out of git
 docs/demo/*.mp4
 docs/demo/*.wav
+docs/demo/narration/wav/
+docs/demo/narration/*.wav

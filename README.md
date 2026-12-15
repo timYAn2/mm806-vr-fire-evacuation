@@ -77,7 +77,9 @@ python tools/compare_impl.py
 
 | action | desktop | phone headset |
 | --- | --- | --- |
-| look | hold right mouse button and move; Q/E or arrows turn 30° | turn head (gyroscope); C recentres |
+| look | hold right mouse button and move; Q/E or arrows turn 30° | turn head (gyroscope) |
+| recentre the view | C | **Recenter** button (top-right corner of the screen) |
+| VR (two lenses) / first-person (single view) | V | **VR view / 1st person** button (bottom-right corner); in VR both buttons shrink to stay outside the lenses |
 | select (move / door / button) | look at it and click or Space, or keep looking 1.5 s (a ring fills) | keep looking 1.5 s, or press the viewer button (screen tap) |
 | feel a door (hot / cool) | rest the gaze on a closed door | same |
 | map (map condition) | M, or look down at **MAP** (the same button closes it) | look down at **MAP** |

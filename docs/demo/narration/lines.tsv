@@ -1,0 +1,28 @@
+id	caption	spoken
+intro	MM806 · Affordable VR fire-evacuation training	This is our MM806 project: an affordable VR system for home fire evacuation training. It runs on a phone in a cardboard-style headset. Here you are watching the desktop view of the same app.
+facil	Facilitator picks the condition: B (no map)	Before each round, the facilitator picks the condition. This round is condition B, with no map. The participant only sees a neutral start screen.
+start	Participant looks at START	The participant starts by looking at the start button. Everything is controlled with gaze.
+tut_look	Tutorial: look around	First, a short tutorial in the bedroom. Look around the room.
+tut_move	Keep looking at a circle to move there	To move, keep looking at a glowing circle on the floor. The ring fills up, and you glide there.
+tut_door	Doors open the same way	Doors work the same way. Look at the closet door to open it.
+tut_low	STAY LOW crouches under the smoke	The stay low button lets you crouch under the smoke. Look at it again to stand up.
+tut_ready	Back to the middle, then READY	Then go back to the middle of the room, and look at ready.
+alarm	The smoke alarm goes off	Two seconds later, the smoke alarm goes off, and the clock starts.
+bedroom	Night: smoke sinks from the ceiling	It's the middle of the night. Smoke is sinking from the ceiling, and the power is about to go out.
+j1	Junction 1: kitchen to the west, smoke to the south	At the first junction, in the hallway, the kitchen is to the west. To the south, there's smoke and an orange glow.
+wrong	Heading south → route error	This participant heads south, toward the fire. That's logged as a route error.
+stay_low	Thick smoke: STAY LOW to see	The smoke is thick here. Staying low makes it easier to see.
+fire	The living room is on fire	The living room is on fire, right beside the front door.
+blocked	The fire blocks the way → route error	Trying to get past the fire is refused. That's a second route error.
+turn_back	Turning back toward the kitchen	So the participant turns back, toward the kitchen.
+j2	Junction 2: three doors that look alike	The kitchen is the second junction, with three doors that look alike.
+hot	Feeling a door: this one is hot	Looking at a closed door feels it first. This one is hot, with smoke behind it, so it's the wrong way.
+mud	The mudroom door is cool → back door	The mudroom door is cool, and it leads to the back door.
+outside	Outside, to the assembly point	Once outside, the participant walks around the house to the assembly point.
+end1	End screen: outcome and route errors	The end screen shows the outcome and the route errors. Every round also saves its own log, with the full movement trace.
+round2	Round 2 · condition A (map)	Round two is condition A, where a floor plan is available. The doors, the fire, the timer and the log are all reset.
+tut2	Same tutorial, plus a practice map	The tutorial is the same, plus a practice map.
+map	Opening the floor plan at junction 1	At the first junction, this participant opens the map. It shows the exits and the assembly point, but not the fire.
+correct	Kitchen → mudroom → back door	With the map, they go straight to the kitchen, then through the mudroom to the back door.
+stereo	Headset view: one image per eye	This is the view inside the headset: one image per eye, shaped for the cardboard lenses, with head tracking from the phone's gyroscope.
+end2	Map group: correct route, 0 route errors	Correct route, zero route errors. Comparing these logs between the two groups is what our study measures. Thanks for watching.
