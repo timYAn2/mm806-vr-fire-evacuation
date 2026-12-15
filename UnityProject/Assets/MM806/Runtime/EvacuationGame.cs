@@ -52,6 +52,8 @@ namespace MM806.Runtime
         Button3D startButton, modeButton;
         string pendingCondition;
         bool facilitatorVisible;
+        bool readyPending;                   // READY panel waits until the return move has finished
+        bool briefingStereo;                 // view mode shown on the facilitator panel (V key or phone button)
         int cornerTaps;
         float lastCornerTap;
 
@@ -454,9 +456,9 @@ namespace MM806.Runtime
                     break;
                 case "ready":
                     hud.SetMessage("When the alarm sounds, leave the house and go to the\nASSEMBLY POINT sign in front of the house. Look at READY.");
-                    readyPanel.gameObject.SetActive(true);
-                    PlaceInFront(readyPanel, 1.4f, -0.15f);
-                    UiAnim.Pop(readyPanel);
+                    // the "return" move may still be gliding: place READY in front only once the player has
+                    // arrived, otherwise they glide past it and see it mirrored from behind
+                    readyPending = true;
                     break;
             }
             // a step whose goal is already met (e.g. the participant walked back early) completes at once
@@ -795,6 +797,16 @@ namespace MM806.Runtime
             }
             // indoors nothing past ~18 m can be seen through the opaque windows; outside the Low tier stops at 60 m
             if (rig != null) rig.SetFarClip(RoomAt(rig.Head.position) != "outside" ? 18f : (Quality.High ? 120f : 60f));
+            if (readyPending && rig != null && !rig.IsMoving)
+            {
+                readyPending = false;
+                if (state == UiState.Tutorial && CurrentStep == "ready")
+                {
+                    readyPanel.gameObject.SetActive(true);
+                    PlaceInFront(readyPanel, 1.4f, -0.15f);
+                    UiAnim.Pop(readyPanel);
+                }
+            }
             if (InputAdapter.Down(Cmd.VolumeUp)) ChangeVolume(0.1f);
             if (InputAdapter.Down(Cmd.VolumeDown)) ChangeVolume(-0.1f);
 
@@ -814,7 +826,7 @@ namespace MM806.Runtime
                     else if (InputAdapter.Down(Cmd.TimeUp)) ChangeTimeLimit(15f);
                     else if (InputAdapter.Down(Cmd.TimeDown)) ChangeTimeLimit(-15f);
                     else if (InputAdapter.Down(Cmd.Quit)) Application.Quit();
-                    if (InputAdapter.Down(Cmd.ToggleStereo)) UpdateBriefingText();
+                    if (rig.Stereo != briefingStereo) { briefingStereo = rig.Stereo; UpdateBriefingText(); }
                     break;
 
                 case UiState.Tutorial:

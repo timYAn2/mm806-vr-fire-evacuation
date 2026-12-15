@@ -95,3 +95,20 @@
 - **Reviews:** `docs/review/v4_visual_review.md` (all six areas PARTIAL, no FAIL) and `docs/review/v4_playability_review.md` (no BLOCKER, 4 MAJOR). Fixed: heartbeat on the end screen, power cut now simultaneous outside the fire room (the old order hinted the safe branch at J1), STAY LOW toggles and time low reported as covariates, security light reach, door volume, Low-tier eyes at 75 % and far clip, lamp size, smoke-layer edges, flame size, door-gap glow (D32).
 - **Final regression (after fixes):** EditMode 14/14, C# fixtures 0 failures, Python fixtures 7/7, compare_impl 0 differences, unittest OK, sightline check OK, walkthrough 4/4 PASS, iOS Xcode project and macOS app built. Tag `polish-v4-done`.
 - **Still open (team / device):** phone fps on the Low tier, night readability on the phone, lens fusion; SetPass counts (~270–690 on Low) are well above the 150 budget and 101 imported meshes are not batched.
+
+## 2026-12-13 — first iPhone install
+
+- Built `Builds/iOS` (v4 export) with Xcode 16.4 (`~/Downloads/Xcode.app`, iPhoneOS 18.5 SDK), Release, signed with Tim's free Personal Team (automatic provisioning), bundle `ca.ualberta.mm806.fireevac`.
+- Installed on Tim's iPhone 13 Pro Max (iOS 27.0). The free-profile limit is 3 apps, so Moonlit Wayfinder VR was uninstalled (Tim's choice). Tim opened the app on the phone and it runs.
+- Free signing expires after 7 days: reinstall around Dec 15 before the Dec 16 demo.
+- Still open: headset test (head tracking, lens fusion, gaze), 60 fps on the Low tier, night readability.
+- **Phone buttons:** Recenter (top-right corner) and VR view / 1st person (bottom-right corner) on mobile. In VR they shrink until they sit outside the right lens circle (`StereoCompositor.RightLensScreenCircle`); taps on them are hit-tested in `PlayerRig` and excluded from Confirm (`InputAdapter.TouchButtons`). The facilitator panel text now follows the view mode however it is switched.
+- **Checks:** C# fixtures 0 failures, walkthrough 4/4 PASS (`data/unity_playmode/walkthrough_report.txt`), iOS re-export and Xcode build OK, installed and launched on the iPhone. Button size outside the lens on the iPhone 13 Pro Max: 86 pt at its physical lens spacing (0.409), 51–86 pt across 0.38–0.70. The on-device look and feel of the buttons is still to be checked by hand.
+
+## 2026-12-15 — narrated v4 demo video, READY panel fix
+
+- **Demo video re-recorded on the current build** (the old one was from Nov 22): `DemoWalkthrough` rewritten for the two-junction house with live gaze. Round 1 no map (wrong branch, STAY LOW, blocked by fire, hot door at J2, back door; 2 route errors), round 2 map (map at J1, correct route, stereo view outside; 0 errors). New batch entry `MM806Menu.BatchRecordDemo`.
+- **Voice-over:** `tools/narrate_demo.py` with the open Kokoro-82M model (Apache-2.0, voice `af_heart`; model files in git-ignored `_downloads/tts`). Script in `docs/demo/narration/lines.tsv` (27 lines, 139 s); the demo waits for each clip, so lines never overlap. Output `docs/demo/MM806_demo_narrated.mp4` (3:58).
+- **Bug fixed:** the READY panel was placed when the "return" glide started, so the player glided past it and saw it mirrored from behind; it is now placed once the move ends.
+- **Demo-script finding:** from the start node, gazing at the N02 marker can pass through the EXIT belt button (3 s dwell quits). The demo now aims over the belt; worth watching in the user test.
+- **Checks:** fixtures 0 failures, walkthrough 4/4 PASS, iOS build installed on Tim's iPhone.

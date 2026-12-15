@@ -39,7 +39,8 @@ namespace MM806.Runtime
                 case Cmd.Confirm:
                     if (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space)) return true;
                     for (int i = 0; i < Input.touchCount; i++)
-                        if (Input.GetTouch(i).phase == TouchPhase.Began && !InCorner(Input.GetTouch(i).position, 0.18f)) return true;
+                        if (Input.GetTouch(i).phase == TouchPhase.Began && !InCorner(Input.GetTouch(i).position, 0.18f)
+                            && !InTouchButtons(Input.GetTouch(i).position)) return true;
                     return false;
                 case Cmd.Map: return Input.GetKeyDown(KeyCode.M);
                 case Cmd.Quit: return Input.GetKeyDown(KeyCode.Escape);
@@ -68,7 +69,8 @@ namespace MM806.Runtime
                     if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) return true;
                     if (k != null && k.spaceKey.wasPressedThisFrame) return true;
                     return Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame
-                           && !InCorner(Touchscreen.current.primaryTouch.position.ReadValue(), 0.18f);
+                           && !InCorner(Touchscreen.current.primaryTouch.position.ReadValue(), 0.18f)
+                           && !InTouchButtons(Touchscreen.current.primaryTouch.position.ReadValue());
                 case Cmd.Map: return k != null && k.mKey.wasPressedThisFrame;
                 case Cmd.Quit: return k != null && k.escapeKey.wasPressedThisFrame;
                 case Cmd.Reset: return k != null && k.rKey.wasPressedThisFrame;
@@ -106,6 +108,34 @@ namespace MM806.Runtime
 #elif ENABLE_INPUT_SYSTEM
             var ts = Touchscreen.current;
             return ts != null && ts.primaryTouch.press.wasPressedThisFrame && InCorner(ts.primaryTouch.position.ReadValue(), fraction);
+#else
+            return false;
+#endif
+        }
+
+        /// <summary>The phone's on-screen buttons (screen pixels, origin bottom left), kept current by
+        /// PlayerRig. A touch inside one never counts as a Confirm tap.</summary>
+        public static Rect[] TouchButtons = new Rect[0];
+
+        static bool InTouchButtons(Vector2 p)
+        {
+            foreach (var r in TouchButtons) if (r.Contains(p)) return true;
+            return false;
+        }
+
+        /// <summary>A touch that began this frame inside the given rect (screen pixels, origin bottom left).</summary>
+        public static bool TapBeganIn(Rect rect)
+        {
+#if ENABLE_LEGACY_INPUT_MANAGER
+            for (int i = 0; i < Input.touchCount; i++)
+            {
+                var t = Input.GetTouch(i);
+                if (t.phase == TouchPhase.Began && rect.Contains(t.position)) return true;
+            }
+            return false;
+#elif ENABLE_INPUT_SYSTEM
+            var ts = Touchscreen.current;
+            return ts != null && ts.primaryTouch.press.wasPressedThisFrame && rect.Contains(ts.primaryTouch.position.ReadValue());
 #else
             return false;
 #endif

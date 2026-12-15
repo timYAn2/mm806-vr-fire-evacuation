@@ -386,11 +386,30 @@ namespace MM806.Runtime
             if (sw < 1f || sh < 1f) return;
             float aspect = sw / sh;                 // ortho size 1: x spans [-aspect, aspect], y spans [-1, 1]
             float rtAspect = 0.5f * aspect;         // eye texture is half the screen width
-            float cx = lensSeparation * aspect;     // half the centre distance, in ortho units
-            float radius = Mathf.Min(2f * lensRadius, cx, (1f - lensSeparation) * aspect);
-            float cy = 2f * verticalOffset;
+            float cx, cy, radius;
+            Layout(aspect, out cx, out cy, out radius);
             BuildLens(leftMesh, -cx, cy, radius, rtAspect);
             BuildLens(rightMesh, cx, cy, radius, rtAspect);
+        }
+
+        /// <summary>Right lens centre (cx, cy) and radius in ortho units (y spans [-1, 1]).</summary>
+        void Layout(float aspect, out float cx, out float cy, out float radius)
+        {
+            cx = lensSeparation * aspect;           // half the centre distance
+            radius = Mathf.Min(2f * lensRadius, cx, (1f - lensSeparation) * aspect);
+            cy = 2f * verticalOffset;
+        }
+
+        /// <summary>The right lens circle in screen pixels (origin bottom left), used to keep the phone's
+        /// on-screen buttons outside what the headset shows.</summary>
+        public void RightLensScreenCircle(out Vector2 centre, out float radius)
+        {
+            float sw = Screen.width, sh = Mathf.Max(1f, Screen.height);
+            float cx, cy, r;
+            Layout(sw / sh, out cx, out cy, out r);
+            float px = 0.5f * sh;                   // pixels per ortho unit (ortho size 1)
+            centre = new Vector2(0.5f * sw + cx * px, 0.5f * sh + cy * px);
+            radius = r * px;
         }
 
         void BuildLens(Mesh mesh, float cx, float cy, float radius, float rtAspect)
